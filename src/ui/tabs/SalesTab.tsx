@@ -647,14 +647,14 @@ const SalesTab: React.FC = () => {
             {heldCarts.length === 0 ? (
               <div style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-muted)' }}>لا توجد سلات محفوظة</div>
             ) : heldCarts.map((cart, idx) => (
-              <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.6rem', borderBottom: '1px solid var(--border)' }}>
+              <div key={cart.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.6rem', borderBottom: '1px solid var(--border)' }}>
                 <div>
                   <div style={{ fontWeight: '600' }}>سلة {idx + 1}</div>
                   <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{cart.items.length} منتج — {cart.items.reduce((s, i) => s + i.product.sale_price * i.qty, 0).toLocaleString()} ر.ي</div>
                 </div>
                 <div style={{ display: 'flex', gap: '0.35rem' }}>
-                  <button onClick={() => { recallHeldCart(idx); setShowHeldCarts(false); }} className="btn btn-primary" style={{ padding: '0.3rem 0.6rem', fontSize: '0.75rem', border: 'none' }}>استرجاع</button>
-                  <button onClick={() => deleteHeldCart(idx)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--danger)', padding: '0.3rem' }}><Trash2 size={14} /></button>
+                  <button onClick={() => { recallHeldCart(cart.id); setShowHeldCarts(false); }} className="btn btn-primary" style={{ padding: '0.3rem 0.6rem', fontSize: '0.75rem', border: 'none' }}>استرجاع</button>
+                  <button onClick={() => deleteHeldCart(cart.id)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--danger)', padding: '0.3rem' }}><Trash2 size={14} /></button>
                 </div>
               </div>
             ))}
