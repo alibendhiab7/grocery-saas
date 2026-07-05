@@ -402,7 +402,7 @@ const SalesTab: React.FC = () => {
       </div>
 
       {/* Left Column: Cart */}
-      <div className={`card pos-cart-column ${mobileView === 'cart' ? 'active' : ''}`} style={{ display: 'flex', flexDirection: 'column', height: '100%', padding: '1.25rem 1rem' }}>
+      <div className={`card pos-cart-column ${mobileView === 'cart' ? 'active' : ''}`} style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden', padding: '1.25rem 1rem' }}>
         <button
           type="button"
           onClick={() => setMobileView('catalog')}
@@ -411,8 +411,8 @@ const SalesTab: React.FC = () => {
         >
           العودة لمعرض المنتجات
         </button>
-        <h3 style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', borderBottom: '1px solid var(--border)', paddingBottom: '0.5rem', marginBottom: '1rem' }}>
-          <ShoppingBag size={20} />
+        <h3 style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', borderBottom: '1px solid var(--border)', paddingBottom: '0.4rem', marginBottom: '0.6rem', fontSize: '0.95rem' }}>
+          <ShoppingBag size={18} />
           <span>{strings.sales.cart} ({cartItems.length})</span>
         </h3>
 
@@ -424,7 +424,7 @@ const SalesTab: React.FC = () => {
         )}
 
         {/* Quick actions bar */}
-        <div style={{ display: 'flex', gap: '0.35rem', marginBottom: '0.75rem', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: '0.3rem', marginBottom: '0.5rem', flexWrap: 'wrap' }}>
           <button onClick={holdCurrentCart} className="btn btn-secondary" style={{ padding: '0.35rem 0.6rem', fontSize: '0.7rem', border: 'none' }} disabled={cartItems.length === 0}>
             <Bookmark size={12} /> حفظ
           </button>
@@ -446,7 +446,7 @@ const SalesTab: React.FC = () => {
 
         {/* Customer badge */}
         {customerName && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.4rem 0.6rem', backgroundColor: 'var(--primary-lighter)', borderRadius: '8px', marginBottom: '0.75rem', fontSize: '0.8rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.3rem 0.5rem', backgroundColor: 'var(--primary-lighter)', borderRadius: '8px', marginBottom: '0.5rem', fontSize: '0.75rem' }}>
             <User size={14} style={{ color: 'var(--primary)' }} />
             <span style={{ flex: 1, fontWeight: '600' }}>{customerName}</span>
             <button onClick={() => { setCustomer('', ''); addToast('info', 'تم ربط العميل بالفاتورة'); }} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>
@@ -456,15 +456,15 @@ const SalesTab: React.FC = () => {
         )}
 
         {/* Cart Items */}
-        <div style={{ flex: 1, overflowY: 'auto', marginBottom: '0.75rem' }}>
+        <div style={{ flex: 1, overflowY: 'auto', marginBottom: '0.5rem' }}>
           {cartItems.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '3rem 1rem', color: 'var(--text-muted)' }}>
-              <ShoppingBag size={32} style={{ opacity: 0.3, marginBottom: '0.5rem' }} />
-              <div>السلة فارغة</div>
-              <div style={{ fontSize: '0.75rem' }}>اضغط على منتج لإضافته</div>
+            <div style={{ textAlign: 'center', padding: '2rem 1rem', color: 'var(--text-muted)' }}>
+              <ShoppingBag size={28} style={{ opacity: 0.3, marginBottom: '0.35rem' }} />
+              <div style={{ fontSize: '0.85rem' }}>السلة فارغة</div>
+              <div style={{ fontSize: '0.7rem' }}>اضغط على منتج لإضافته</div>
             </div>
           ) : cartItems.map(item => (
-            <div key={item.product.id} style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', padding: '0.6rem', borderBottom: '1px solid var(--border)' }}>
+            <div key={item.product.id} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.45rem 0.3rem', borderBottom: '1px solid var(--border)' }}>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontSize: '0.85rem', fontWeight: '600', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.product.name}</div>
                 <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{item.product.sale_price.toLocaleString()} ر.ي</div>
@@ -487,19 +487,19 @@ const SalesTab: React.FC = () => {
         </div>
 
         {/* Notes */}
-        <div style={{ marginBottom: '0.75rem' }}>
+        <div style={{ marginBottom: '0.5rem' }}>
           <textarea
             className="input-field"
-            placeholder="ملاحظات على الفاتورة..."
+            placeholder="ملاحظات..."
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            rows={2}
+            rows={1}
             style={{ width: '100%', resize: 'none', fontSize: '0.8rem' }}
           />
         </div>
 
         {/* Totals & Checkout */}
-        <div style={{ borderTop: '2px solid var(--border)', paddingTop: '0.75rem' }}>
+        <div style={{ borderTop: '2px solid var(--border)', paddingTop: '0.5rem' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.25rem', fontSize: '0.85rem' }}>
             <span>المجموع (ر.ي):</span>
             <span style={{ fontWeight: '700' }}>{sarTotal.toLocaleString()}</span>

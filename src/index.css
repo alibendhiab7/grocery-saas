@@ -594,10 +594,11 @@ td { padding: 0.85rem; border-bottom: 1px solid var(--border); }
 /* POS Cart Items — Responsive */
 @media (max-width: 768px) {
   .pos-cart-column {
-    padding: 1rem !important;
+    padding: 0.75rem !important;
+    max-height: 100vh !important;
   }
   .pos-cart-column h3 {
-    font-size: 1rem !important;
+    font-size: 0.9rem !important;
   }
 }
 
@@ -611,9 +612,9 @@ td { padding: 0.85rem; border-bottom: 1px solid var(--border); }
 /* POS Checkout Button — Responsive */
 @media (max-width: 768px) {
   .pos-cart-column .btn-primary {
-    padding: 1rem !important;
-    font-size: 1rem !important;
-    min-height: 52px !important;
+    padding: 0.75rem !important;
+    font-size: 0.9rem !important;
+    min-height: 44px !important;
   }
 }
 
@@ -656,8 +657,16 @@ td { padding: 0.85rem; border-bottom: 1px solid var(--border); }
     position: sticky;
     bottom: 0;
     background: var(--surface);
-    padding-top: 0.75rem !important;
+    padding-top: 0.5rem !important;
     z-index: 10;
+  }
+}
+
+/* POS Notes textarea — Compact */
+@media (max-width: 768px) {
+  .pos-cart-column textarea {
+    min-height: 32px !important;
+    padding: 0.4rem 0.75rem !important;
   }
 }
 
