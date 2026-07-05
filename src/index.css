@@ -911,6 +911,51 @@ td { padding: 0.85rem; border-bottom: 1px solid var(--border); }
   }
 }
 
+/* SysAdmin Sidebar — Mobile Responsive */
+.sysadmin-mobile-toggle {
+  display: none !important;
+}
+.sysadmin-sidebar-backdrop {
+  display: none;
+}
+.sysadmin-main {
+  padding: 2rem;
+}
+
+@media (max-width: 768px) {
+  .sysadmin-mobile-toggle {
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+  }
+  .sysadmin-sidebar {
+    position: fixed !important;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 280px !important;
+    height: 100vh;
+    transform: translateX(100%);
+    box-shadow: -4px 0 20px rgba(0, 0, 0, 0.15);
+    z-index: 200;
+  }
+  .sysadmin-sidebar.open {
+    transform: translateX(0);
+  }
+  .sysadmin-sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.4);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    z-index: 199;
+  }
+  .sysadmin-main {
+    padding: 1rem;
+  }
+}
+
 .sidebar-profile {
   margin-top: auto;
   padding: 1rem 0.5rem 0.25rem;

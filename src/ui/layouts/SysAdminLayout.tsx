@@ -252,24 +252,31 @@ const SysAdminLayout: React.FC = () => {
       {/* Mobile Sidebar Toggle */}
       <button 
         onClick={() => setIsSidebarOpen(!isSidebarOpen)}
+        className="sysadmin-mobile-toggle"
         style={{
           position: 'fixed',
           bottom: '20px',
           left: '20px',
-          zIndex: 999,
+          zIndex: 201,
           backgroundColor: 'var(--primary)',
           color: 'white',
           border: 'none',
           padding: '0.75rem',
           borderRadius: '50%',
-          display: 'none',
           boxShadow: '0 4px 10px rgba(0,0,0,0.15)',
           cursor: 'pointer'
         }}
-        className="mobile-toggle-btn"
       >
         <Menu size={24} />
       </button>
+
+      {/* Sidebar Backdrop (mobile) */}
+      {isSidebarOpen && (
+        <div 
+          className="sysadmin-sidebar-backdrop"
+          onClick={() => setIsSidebarOpen(false)}
+        />
+      )}
 
       {/* Sidebar Layout */}
       <aside 
@@ -280,7 +287,8 @@ const SysAdminLayout: React.FC = () => {
           display: 'flex',
           flexDirection: 'column',
           zIndex: 200,
-          transition: 'all 0.3s'
+          transition: 'all 0.3s',
+          flexShrink: 0
         }}
         className={`sysadmin-sidebar ${isSidebarOpen ? 'open' : ''}`}
       >
@@ -369,7 +377,7 @@ const SysAdminLayout: React.FC = () => {
       </aside>
 
       {/* Main Workspace content */}
-      <main style={{ flex: 1, padding: '2rem', display: 'flex', flexDirection: 'column', gap: '1.5rem', overflowY: 'auto' }}>
+      <main className="sysadmin-main" style={{ flex: 1, padding: '2rem', display: 'flex', flexDirection: 'column', gap: '1.5rem', overflowY: 'auto', minWidth: 0 }}>
         
         {/* Alerts & Messages */}
         {error && (
