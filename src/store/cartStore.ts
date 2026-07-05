@@ -63,7 +63,7 @@ interface CartState {
   updateQty: (productId: string, qty: number) => void;
   clearCart: () => void;
   checkout: (tenantId: string, username: string) => Promise<boolean>;
-  getTotals: () => { sarTotal: number; yerTotal: number; discountAmount: number; finalTotal: number; finalYer: number };
+  getTotals: () => { sarTotal: number; yerTotal: number; discountAmount: number; finalTotal: number; finalSar: number };
 }
 
 export const useCartStore = create<CartState>((set, get) => ({
@@ -234,12 +234,12 @@ export const useCartStore = create<CartState>((set, get) => ({
     const sarTotalAmount = yerTotalAmount / sarToYerRate;
     const finalSar = finalYer / sarToYerRate;
 
-    return { 
-      sarTotal: yerTotalAmount,     // YER base total (stored in sarTotal property name to match type definition)
-      yerTotal: sarTotalAmount,     // SAR base total (stored in yerTotal property name)
-      discountAmount,               // YER discount amount
-      finalTotal: finalYer,         // YER final total
-      finalYer: finalSar            // SAR final total
+    return {
+      yerTotal: yerTotalAmount,
+      sarTotal: sarTotalAmount,
+      discountAmount,
+      finalTotal: finalYer,
+      finalSar,
     };
   },
 
@@ -254,12 +254,12 @@ export const useCartStore = create<CartState>((set, get) => ({
 
     try {
       const saleId = 'sale_' + crypto.randomUUID().replace(/-/g, '').slice(0, 12);
-      const { sarTotal, finalTotal } = get().getTotals();
+      const { yerTotal, finalTotal } = get().getTotals();
 
       const newSale: Sale = {
         id: saleId,
         tenant_id: tenantId,
-        total: sarTotal,
+        total: yerTotal,
         discount: discount || undefined,
         discount_type: discountType,
         final_total: finalTotal,

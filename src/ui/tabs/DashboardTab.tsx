@@ -30,9 +30,9 @@ const DashboardTab: React.FC<DashboardTabProps> = ({ setActiveTab }) => {
 
   const [stats, setStats] = useState({
     salesCount: 0,
-    totalRevenueSar: 0,
-    totalProfitSar: 0,
-    inventoryValuationSar: 0
+    totalRevenueYer: 0,
+    totalProfitYer: 0,
+    inventoryValuationYer: 0
   });
 
   // Time-based dynamic Arabic greeting helper
@@ -79,9 +79,9 @@ const DashboardTab: React.FC<DashboardTabProps> = ({ setActiveTab }) => {
       getAnalytics(tenant.id).then(res => {
         setStats({
           salesCount: res.salesCount,
-          totalRevenueSar: res.totalRevenueSar,
-          totalProfitSar: res.totalProfitSar,
-          inventoryValuationSar: res.inventoryValuationSar
+          totalRevenueYer: res.totalRevenueYer,
+          totalProfitYer: res.totalProfitYer,
+          inventoryValuationYer: res.inventoryValuationYer
         });
       });
     }
@@ -180,9 +180,9 @@ const DashboardTab: React.FC<DashboardTabProps> = ({ setActiveTab }) => {
               <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>{strings.dashboard.totalRevenue}</p>
               <div style={{ display: 'flex', flexDirection: 'column' }}>
                 <h3 style={{ fontSize: '1.5rem', color: 'var(--success)', fontWeight: '800' }}>
-                  {Math.round(stats.totalRevenueSar * rateVal).toLocaleString()} <span style={{ fontSize: '0.85rem', fontWeight: '500' }}>ر.ي</span>
+                  {Math.round(stats.totalRevenueYer).toLocaleString()} <span style={{ fontSize: '0.85rem', fontWeight: '500' }}>ر.ي</span>
                 </h3>
-                <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{stats.totalRevenueSar.toFixed(2)} ر.س</span>
+                <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{(stats.totalRevenueYer / rateVal).toFixed(2)} ر.س</span>
               </div>
             </div>
           </div>
@@ -198,9 +198,9 @@ const DashboardTab: React.FC<DashboardTabProps> = ({ setActiveTab }) => {
               <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>{strings.dashboard.totalProfit}</p>
               <div style={{ display: 'flex', flexDirection: 'column' }}>
                 <h3 style={{ fontSize: '1.5rem', color: 'var(--primary)', fontWeight: '800' }}>
-                  {Math.round(stats.totalProfitSar * rateVal).toLocaleString()} <span style={{ fontSize: '0.85rem', fontWeight: '500' }}>ر.ي</span>
+                  {Math.round(stats.totalProfitYer).toLocaleString()} <span style={{ fontSize: '0.85rem', fontWeight: '500' }}>ر.ي</span>
                 </h3>
-                <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{stats.totalProfitSar.toFixed(2)} ر.س</span>
+                <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{(stats.totalProfitYer / rateVal).toFixed(2)} ر.س</span>
               </div>
             </div>
           </div>
@@ -216,9 +216,9 @@ const DashboardTab: React.FC<DashboardTabProps> = ({ setActiveTab }) => {
               <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>{strings.dashboard.inventoryValuation}</p>
               <div style={{ display: 'flex', flexDirection: 'column' }}>
                 <h3 style={{ fontSize: '1.5rem', color: 'var(--text)', fontWeight: '800' }}>
-                  {Math.round(stats.inventoryValuationSar * rateVal).toLocaleString()} <span style={{ fontSize: '0.85rem', fontWeight: '500' }}>ر.ي</span>
+                  {Math.round(stats.inventoryValuationYer).toLocaleString()} <span style={{ fontSize: '0.85rem', fontWeight: '500' }}>ر.ي</span>
                 </h3>
-                <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{stats.inventoryValuationSar.toFixed(2)} ر.س</span>
+                <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{(stats.inventoryValuationYer / rateVal).toFixed(2)} ر.س</span>
               </div>
             </div>
           </div>

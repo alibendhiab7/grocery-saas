@@ -197,9 +197,9 @@ const ReportsTab: React.FC = () => {
 
     setStats({
       salesCount: matchingSalesCount,
-      totalRevenueSar: totalRevenue,
-      totalProfitSar: totalRevenue - totalCost,
-      inventoryValuationSar: inventoryValuation,
+      totalRevenueYer: totalRevenue,
+      totalProfitYer: totalRevenue - totalCost,
+      inventoryValuationYer: inventoryValuation,
       salesByDate: salesByDate.length > 0 ? salesByDate : [{ date: 'اليوم', amount: 0 }]
     });
   };
@@ -246,12 +246,12 @@ const ReportsTab: React.FC = () => {
     );
   }
 
-  const profitMarginPercent = stats.totalRevenueSar > 0
-    ? (stats.totalProfitSar / stats.totalRevenueSar) * 100 : 0;
+  const profitMarginPercent = stats.totalRevenueYer > 0
+    ? (stats.totalProfitYer / stats.totalRevenueYer) * 100 : 0;
 
   const rateVal = exchangeRate?.sar_to_yer || 395;
-  const formatMoney = (sarAmount: number) => {
-    const yerAmount = sarAmount * rateVal;
+  const formatMoney = (yerAmount: number) => {
+    const sarAmount = yerAmount / rateVal;
     return {
       sar: `${sarAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ر.س`,
       yer: `${Math.round(yerAmount).toLocaleString()} ر.ي`,
@@ -427,9 +427,9 @@ const ReportsTab: React.FC = () => {
               </div>
               <div style={{ display: 'flex', flexDirection: 'column' }}>
                 <h3 style={{ fontSize: '1.5rem', color: 'var(--success)', fontWeight: '800' }}>
-                  {formatMoney(stats.totalRevenueSar).yer}
+                  {formatMoney(stats.totalRevenueYer).yer}
                 </h3>
-                <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{formatMoney(stats.totalRevenueSar).sar}</span>
+                <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{formatMoney(stats.totalRevenueYer).sar}</span>
               </div>
             </div>
             <div className="card" style={{ borderRight: '4px solid var(--primary)' }}>
@@ -451,9 +451,9 @@ const ReportsTab: React.FC = () => {
               </div>
               <div style={{ display: 'flex', flexDirection: 'column' }}>
                 <h3 style={{ fontSize: '1.5rem', color: 'var(--secondary-dark)', fontWeight: '800' }}>
-                  {formatMoney(stats.totalProfitSar).yer}
+                  {formatMoney(stats.totalProfitYer).yer}
                 </h3>
-                <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{formatMoney(stats.totalProfitSar).sar}</span>
+                <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{formatMoney(stats.totalProfitYer).sar}</span>
               </div>
             </div>
             <div className="card" style={{ borderRight: '4px solid var(--success)' }}>
@@ -470,9 +470,9 @@ const ReportsTab: React.FC = () => {
               </div>
               <div style={{ display: 'flex', flexDirection: 'column' }}>
                 <h3 style={{ fontSize: '1.6rem', color: 'var(--primary)', fontWeight: '800' }}>
-                  {formatMoney(stats.inventoryValuationSar).yer}
+                  {formatMoney(stats.inventoryValuationYer).yer}
                 </h3>
-                <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{formatMoney(stats.inventoryValuationSar).sar}</span>
+                <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{formatMoney(stats.inventoryValuationYer).sar}</span>
               </div>
             </div>
           </div>
@@ -882,7 +882,7 @@ const ReportsTab: React.FC = () => {
                       <tbody>
                         <tr style={{ borderBottom: '1px solid #e2e8f0' }}>
                           <td style={{ padding: '0.5rem 0', fontWeight: '700', color: '#444' }}>إجمالي المبيعات (الإيرادات):</td>
-                          <td style={{ padding: '0.5rem 0', textAlign: 'left', fontWeight: '800', color: '#10b981' }}>{formatMoney(stats.totalRevenueSar).combined}</td>
+                          <td style={{ padding: '0.5rem 0', textAlign: 'left', fontWeight: '800', color: '#10b981' }}>{formatMoney(stats.totalRevenueYer).combined}</td>
                         </tr>
                         <tr style={{ borderBottom: '1px solid #e2e8f0' }}>
                           <td style={{ padding: '0.5rem 0', fontWeight: '700', color: '#444' }}>تكلفة البضاعة المباعة:</td>
@@ -890,7 +890,7 @@ const ReportsTab: React.FC = () => {
                         </tr>
                         <tr style={{ borderBottom: '1px solid #e2e8f0' }}>
                           <td style={{ padding: '0.5rem 0', fontWeight: '700', color: '#444' }}>صافي الأرباح:</td>
-                          <td style={{ padding: '0.5rem 0', textAlign: 'left', fontWeight: '800', color: '#d97706' }}>{formatMoney(stats.totalProfitSar).combined}</td>
+                          <td style={{ padding: '0.5rem 0', textAlign: 'left', fontWeight: '800', color: '#d97706' }}>{formatMoney(stats.totalProfitYer).combined}</td>
                         </tr>
                         <tr style={{ borderBottom: '1px solid #e2e8f0' }}>
                           <td style={{ padding: '0.5rem 0', fontWeight: '700', color: '#444' }}>هامش الربح التشغيلي:</td>
@@ -898,7 +898,7 @@ const ReportsTab: React.FC = () => {
                         </tr>
                         <tr style={{ borderBottom: '1px solid #e2e8f0' }}>
                           <td style={{ padding: '0.5rem 0', fontWeight: '700', color: '#444' }}>رأس المال تقييم المخزون:</td>
-                          <td style={{ padding: '0.5rem 0', textAlign: 'left', fontWeight: '800', color: '#059669' }}>{formatMoney(stats.inventoryValuationSar).combined}</td>
+                          <td style={{ padding: '0.5rem 0', textAlign: 'left', fontWeight: '800', color: '#059669' }}>{formatMoney(stats.inventoryValuationYer).combined}</td>
                         </tr>
                       </tbody>
                     </table>
@@ -1002,7 +1002,7 @@ const ReportsTab: React.FC = () => {
                         <tbody>
                           <tr style={{ borderBottom: '1px solid #e2e8f0' }}>
                             <td style={{ padding: '0.75rem 0', fontWeight: '700' }}>إجمالي المبيعات:</td>
-                            <td style={{ padding: '0.75rem 0', textAlign: 'left', fontWeight: '800', color: '#10b981' }}>{formatMoney(stats.totalRevenueSar).combined}</td>
+                            <td style={{ padding: '0.75rem 0', textAlign: 'left', fontWeight: '800', color: '#10b981' }}>{formatMoney(stats.totalRevenueYer).combined}</td>
                           </tr>
                           <tr style={{ borderBottom: '1px solid #e2e8f0' }}>
                             <td style={{ padding: '0.75rem 0', fontWeight: '700' }}>تكلفة المبيعات:</td>
@@ -1010,7 +1010,7 @@ const ReportsTab: React.FC = () => {
                           </tr>
                           <tr style={{ borderBottom: '1px solid #e2e8f0' }}>
                             <td style={{ padding: '0.75rem 0', fontWeight: '700' }}>صافي الأرباح المكتسبة:</td>
-                            <td style={{ padding: '0.75rem 0', textAlign: 'left', fontWeight: '800', color: '#d97706' }}>{formatMoney(stats.totalProfitSar).combined}</td>
+                            <td style={{ padding: '0.75rem 0', textAlign: 'left', fontWeight: '800', color: '#d97706' }}>{formatMoney(stats.totalProfitYer).combined}</td>
                           </tr>
                           <tr style={{ borderBottom: '1px solid #e2e8f0' }}>
                             <td style={{ padding: '0.75rem 0', fontWeight: '700' }}>هامش الربح التشغيلي:</td>
@@ -1018,7 +1018,7 @@ const ReportsTab: React.FC = () => {
                           </tr>
                           <tr style={{ borderBottom: '1px solid #e2e8f0' }}>
                             <td style={{ padding: '0.75rem 0', fontWeight: '700' }}>رأس المال بالمخزون:</td>
-                            <td style={{ padding: '0.75rem 0', textAlign: 'left', fontWeight: '800' }}>{formatMoney(stats.inventoryValuationSar).combined}</td>
+                            <td style={{ padding: '0.75rem 0', textAlign: 'left', fontWeight: '800' }}>{formatMoney(stats.inventoryValuationYer).combined}</td>
                           </tr>
                         </tbody>
                       </table>

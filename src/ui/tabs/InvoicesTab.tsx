@@ -42,8 +42,8 @@ const InvoicesTab: React.FC = () => {
 
   const rateVal = exchangeRate?.sar_to_yer || 395;
 
-  const formatMoney = (sarAmount: number) => {
-    const yerAmount = sarAmount * rateVal;
+  const formatMoney = (yerAmount: number) => {
+    const sarAmount = yerAmount / rateVal;
     return {
       sar: `${sarAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ر.س`,
       yer: `${Math.round(yerAmount).toLocaleString()} ر.ي`,

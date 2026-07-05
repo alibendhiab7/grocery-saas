@@ -113,7 +113,7 @@ const SalesTab: React.FC = () => {
 
   const handleCheckout = async () => {
     if (cartItems.length === 0) return;
-    const { sarTotal, finalTotal, finalYer } = getTotals();
+    const { sarTotal, finalTotal, finalSar } = getTotals();
     const invoiceItems = [...cartItems];
 
     const success = await checkout(tenant!.id, user!.username);
@@ -121,7 +121,7 @@ const SalesTab: React.FC = () => {
       setLastPrintedInvoice({
         id: 'INV_' + Math.floor(Math.random() * 1000000),
         items: invoiceItems,
-        sarTotal, finalTotal, finalYer,
+        sarTotal, finalTotal, finalSar,
         rate: sarToYerRate,
         discount, discountType, discountAmount,
         date: new Date().toLocaleString('ar-YE'),
@@ -190,7 +190,7 @@ const SalesTab: React.FC = () => {
     c.name.includes(customerSearchQuery) || c.phone.includes(customerSearchQuery)
   );
 
-  const { sarTotal, discountAmount, finalTotal, finalYer } = getTotals();
+  const { yerTotal, sarTotal, discountAmount, finalTotal, finalSar } = getTotals();
 
   // Void sale handlers
   const openVoidModal = async () => {
@@ -508,11 +508,11 @@ const SalesTab: React.FC = () => {
         <div style={{ borderTop: '2px solid var(--border)', paddingTop: '0.5rem' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.25rem', fontSize: '0.85rem' }}>
             <span>المجموع (ر.ي):</span>
-            <span style={{ fontWeight: '700' }}>{sarTotal.toLocaleString()}</span>
+            <span style={{ fontWeight: '700' }}>{yerTotal.toLocaleString()}</span>
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.25rem', fontSize: '0.85rem' }}>
             <span>المجموع (ر.س):</span>
-            <span style={{ fontWeight: '700' }}>{(sarTotal / sarToYerRate).toFixed(2)}</span>
+            <span style={{ fontWeight: '700' }}>{sarTotal.toFixed(2)}</span>
           </div>
           {discountAmount > 0 && (
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.25rem', fontSize: '0.85rem', color: 'var(--danger)' }}>

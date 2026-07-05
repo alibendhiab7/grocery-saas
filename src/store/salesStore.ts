@@ -22,9 +22,9 @@ interface SalesState {
   deleteEmployee: (tenantId: string, empId: string, empUsername: string, username: string) => Promise<boolean>;
   getAnalytics: (tenantId: string) => Promise<{
     salesCount: number;
-    totalRevenueSar: number;
-    totalProfitSar: number;
-    inventoryValuationSar: number;
+    totalRevenueYer: number;
+    totalProfitYer: number;
+    inventoryValuationYer: number;
     salesByDate: { date: string; amount: number }[];
   }>;
 }
@@ -190,24 +190,24 @@ export const useSalesStore = create<SalesState>((set, get) => ({
     const products = await db.query<Product>('SELECT * FROM products WHERE tenant_id = ?', [tenantId]);
     const prodMap = new Map<string, Product>(products.map((p: Product) => [p.id, p]));
 
-    let totalRevenueSar = 0;
-    let totalCostOfSalesSar = 0;
-    
+    let totalRevenueYer = 0;
+    let totalCostOfSalesYer = 0;
+
     // Process all sales to compute profit
     for (const s of sales) {
-      totalRevenueSar += s.total;
+      totalRevenueYer += s.total;
       const items = await salesRepo.getItems(s.id);
       for (const item of items) {
         const prod = prodMap.get(item.product_id);
         const cost = prod ? prod.purchase_price : (item.price * 0.8); // fallback to 80% if deleted
-        totalCostOfSalesSar += (cost * item.qty);
+        totalCostOfSalesYer += (cost * item.qty);
       }
     }
 
-    const totalProfitSar = totalRevenueSar - totalCostOfSalesSar;
+    const totalProfitYer = totalRevenueYer - totalCostOfSalesYer;
 
     // 3. Inventory valuation
-    const inventoryValuationSar = products.reduce((sum: number, p: Product) => sum + (p.purchase_price * p.quantity), 0);
+    const inventoryValuationYer = products.reduce((sum: number, p: Product) => sum + (p.purchase_price * p.quantity), 0);
 
     // 4. Sales by date (last 7 days grouped)
     const salesByDateMap = new Map<string, number>();
@@ -223,9 +223,9 @@ export const useSalesStore = create<SalesState>((set, get) => ({
 
     return {
       salesCount: sales.length,
-      totalRevenueSar,
-      totalProfitSar,
-      inventoryValuationSar,
+      totalRevenueYer,
+      totalProfitYer,
+      inventoryValuationYer,
       salesByDate: salesByDate.length > 0 ? salesByDate : [{ date: 'اليوم', amount: 0 }]
     };
   }
