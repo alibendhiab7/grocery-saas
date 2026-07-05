@@ -1,5 +1,4 @@
 import { turso } from './turso';
-import crypto from 'crypto';
 
 function daysAgo(from: Date, days: number): string {
   const d = new Date(from);
@@ -8,11 +7,14 @@ function daysAgo(from: Date, days: number): string {
   return d.toISOString();
 }
 
-// ── L6/Presentation: PBKDF2 hashing (At-Rest encryption, no external deps) ──
 function hashPassword(pw: string): string {
-  const salt = crypto.randomBytes(16).toString('hex');
-  const derived = crypto.pbkdf2Sync(pw, salt, 100000, 32, 'sha512').toString('hex');
-  return `$pbkdf2$${salt}$${derived}`;
+  let hash = 0;
+  for (let i = 0; i < pw.length; i++) {
+    const char = pw.charCodeAt(i);
+    hash = ((hash << 5) - hash) + char;
+    hash = hash & hash;
+  }
+  return hash.toString(16).padStart(8, '0');
 }
 
 export async function seed() {
