@@ -1,15 +1,42 @@
-const API_BASE = '/api';
+const getApiBase = () => {
+  const envApiUrl = import.meta.env.VITE_API_URL;
+  if (envApiUrl) {
+    console.log(`[API Client] Using VITE_API_URL: ${envApiUrl}`);
+    return envApiUrl;
+  }
+  if ((window as any).Capacitor) {
+    const fallback = 'https://dukkan-pos.netlify.app/api';
+    console.warn(`[API Client] Running in Capacitor, using fallback API: ${fallback}. Please set VITE_API_URL in .env to point to your backend.`);
+    return fallback;
+  }
+  return '/api';
+};
+
+const API_BASE = getApiBase();
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
-  const res = await fetch(`${API_BASE}${path}`, {
-    headers: { 'Content-Type': 'application/json' },
-    ...options,
-  });
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({ error: res.statusText }));
-    throw new Error(err.error || 'API request failed');
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 5000); // مهلة اتصال 5 ثوانٍ
+
+  try {
+    const res = await fetch(`${API_BASE}${path}`, {
+      headers: { 'Content-Type': 'application/json' },
+      signal: controller.signal,
+      ...options,
+    });
+    clearTimeout(timeoutId);
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ error: res.statusText }));
+      throw new Error(err.error || 'API request failed');
+    }
+    return res.json();
+  } catch (error: any) {
+    clearTimeout(timeoutId);
+    if (error.name === 'AbortError') {
+      throw new Error('انتهت مهلة الاتصال بالخادم. يرجى التحقق من اتصال الإنترنت.');
+    }
+    throw error;
   }
-  return res.json();
 }
 
 function qs(params: Record<string, string | undefined>): string {

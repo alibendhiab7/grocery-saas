@@ -1,5 +1,5 @@
 import { turso } from './turso';
-import crypto from 'crypto';
+import bcrypt from 'bcryptjs';
 
 function daysAgo(from: Date, days: number): string {
   const d = new Date(from);
@@ -8,8 +8,9 @@ function daysAgo(from: Date, days: number): string {
   return d.toISOString();
 }
 
-function hashSimple(pw: string): string {
-  return crypto.createHash('sha256').update(pw).digest('hex');
+// ── L6/Presentation: bcrypt hashing with salt rounds (At-Rest encryption) ──
+function hashPassword(pw: string): string {
+  return bcrypt.hashSync(pw, 12);
 }
 
 export async function seed() {
@@ -30,14 +31,14 @@ export async function seed() {
   await turso.execute({ sql: 'INSERT INTO tenant_settings (tenant_id, enable_inventory, enable_sales, enable_reports, enable_employees) VALUES (?, ?, ?, ?, ?)', args: ['200', 1, 1, 1, 1] });
   await turso.execute({ sql: 'INSERT INTO tenant_settings (tenant_id, enable_inventory, enable_sales, enable_reports, enable_employees) VALUES (?, ?, ?, ?, ?)', args: ['300', 1, 1, 1, 0] });
 
-  const sysHash = hashSimple('sysadmin123');
-  const adminHash = hashSimple('admin123');
-  const salimHash = hashSimple('salim123');
-  const omarHash = hashSimple('omar123');
-  const aliHash = hashSimple('ali123');
-  const nabilHash = hashSimple('nabil123');
-  const fatimaHash = hashSimple('fatima123');
-  const hassanHash = hashSimple('hassan123');
+  const sysHash = hashPassword('sysadmin123');
+  const adminHash = hashPassword('admin123');
+  const salimHash = hashPassword('salim123');
+  const omarHash = hashPassword('omar123');
+  const aliHash = hashPassword('ali123');
+  const nabilHash = hashPassword('nabil123');
+  const fatimaHash = hashPassword('fatima123');
+  const hassanHash = hashPassword('hassan123');
 
   await turso.execute({ sql: 'INSERT INTO users (id, tenant_id, username, password_hash, role) VALUES (?, ?, ?, ?, ?)', args: ['u1', '0', 'sysadmin', sysHash, 'sysadmin'] });
   await turso.execute({ sql: 'INSERT INTO users (id, tenant_id, username, password_hash, role) VALUES (?, ?, ?, ?, ?)', args: ['u2', '100', 'admin', adminHash, 'admin'] });

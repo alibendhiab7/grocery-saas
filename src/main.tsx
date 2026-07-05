@@ -9,8 +9,8 @@ createRoot(document.getElementById('root')!).render(
   </StrictMode>,
 )
 
-// Register PWA Service Worker for offline installs
-if ('serviceWorker' in navigator) {
+// Register PWA Service Worker for offline installs (disabled in Capacitor native environment)
+if ('serviceWorker' in navigator && !(window as any).Capacitor) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/sw.js')
       .then(reg => console.log('Service Worker registered successfully:', reg.scope))

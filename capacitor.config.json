@@ -1,6 +1,6 @@
 {
-  "appId": "com.grocerysaas.app",
-  "appName": "نظام إدارة البقالات",
+  "appId": "com.dukkan.app",
+  "appName": "تطبيق دكان",
   "webDir": "dist",
   "server": {
     "androidScheme": "https"

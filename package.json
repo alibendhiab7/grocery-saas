@@ -11,11 +11,18 @@
     "db:reset": "node --env-file=.env --import tsx api/db/run-reset.ts",
     "db:migrate": "node --env-file=.env --import tsx api/db/run-migrate.ts",
     "db:seed": "node --env-file=.env --import tsx api/db/run-seed.ts",
-    "db:setup": "node --env-file=.env --import tsx api/db/run-reset.ts && node --env-file=.env --import tsx api/db/run-migrate.ts && node --env-file=.env --import tsx api/db/run-seed.ts"
+    "db:setup": "node --env-file=.env --import tsx api/db/run-reset.ts && node --env-file=.env --import tsx api/db/run-migrate.ts && node --env-file=.env --import tsx api/db/run-seed.ts",
+    "android:build": "npm run build && npx cap sync android",
+    "android:open": "npx cap open android"
   },
   "dependencies": {
+    "@capacitor/android": "^8.4.1",
+    "@capacitor/cli": "^8.4.1",
+    "@capacitor/core": "^8.4.1",
     "@libsql/client": "^0.17.4",
+    "bcryptjs": "^3.0.3",
     "canvas-confetti": "^1.9.4",
+    "jsonwebtoken": "^9.0.3",
     "lucide-react": "^1.21.0",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",

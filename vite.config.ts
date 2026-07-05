@@ -46,7 +46,6 @@ const apiMiddleware = () => ({
       }
 
       console.log(`[API Dev] Request: ${req.method} ${req.url}`);
-      console.log(`[API Dev] Loaded TURSO_DATABASE_URL: ${process.env.TURSO_DATABASE_URL}`);
 
       try {
         const url = new URL(req.url, 'http://localhost');
@@ -136,6 +135,7 @@ const apiMiddleware = () => ({
 });
 
 export default defineConfig({
+  base: './',
   plugins: [react(), tailwindcss(), apiMiddleware()],
 })
 

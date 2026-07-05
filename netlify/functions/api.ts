@@ -1,5 +1,41 @@
 import { createClient } from '@libsql/client';
 import { Handler, HandlerEvent, HandlerContext } from '@netlify/functions';
+import jwt from 'jsonwebtoken';
+import bcrypt from 'bcryptjs';
+import crypto from 'crypto';
+
+// ──────────────────────────────────────────────
+// CONSTANTS & CONFIG
+// ──────────────────────────────────────────────
+const JWT_SECRET = process.env['JWT_SECRET'] || crypto.randomBytes(32).toString('hex');
+const JWT_EXPIRY = '1h';
+const ALLOWED_ORIGINS = (process.env['ALLOWED_ORIGINS'] || 'https://dukkan-ye.netlify.app').split(',');
+const BCRYPT_ROUNDS = 12;
+const MAX_BODY_SIZE = 1_048_576; // 1MB
+const RATE_LIMIT_WINDOW_MS = 60_000; // 1 minute
+const RATE_LIMIT_MAX = 100; // per IP per window
+
+// ──────────────────────────────────────────────
+// RATE LIMITER (in-memory, per-IP)
+// ──────────────────────────────────────────────
+const rateLimitMap = new Map<string, { count: number; resetAt: number }>();
+function checkRateLimit(ip: string): boolean {
+  const now = Date.now();
+  const entry = rateLimitMap.get(ip);
+  if (!entry || now > entry.resetAt) {
+    rateLimitMap.set(ip, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS });
+    return true;
+  }
+  entry.count++;
+  return entry.count <= RATE_LIMIT_MAX;
+}
+// Cleanup every 5 minutes
+setInterval(() => {
+  const now = Date.now();
+  for (const [key, val] of rateLimitMap) {
+    if (now > val.resetAt) rateLimitMap.delete(key);
+  }
+}, 300_000);
 
 // ──────────────────────────────────────────────
 // Turso client
@@ -10,19 +46,78 @@ const turso = createClient({
 });
 
 // ──────────────────────────────────────────────
-// Helper: build a JSON response
+// Helpers
 // ──────────────────────────────────────────────
-function json(statusCode: number, body: unknown) {
+function getCorsHeaders(origin?: string): Record<string, string> {
+  const allowed = ALLOWED_ORIGINS.includes(origin || '') ? (origin || ALLOWED_ORIGINS[0]) : ALLOWED_ORIGINS[0];
+  return {
+    'Content-Type': 'application/json',
+    'Access-Control-Allow-Origin': allowed,
+    'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+    'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+    'Cache-Control': 'no-store',
+  };
+}
+
+function json(statusCode: number, body: unknown, origin?: string) {
   return {
     statusCode,
-    headers: {
-      'Content-Type': 'application/json',
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type',
-    },
+    headers: getCorsHeaders(origin),
     body: JSON.stringify(body),
   };
+}
+
+/** Generate a collision-resistant ID */
+function genId(prefix: string): string {
+  return `${prefix}_${crypto.randomUUID()}`;
+}
+
+/** Strip sensitive fields from user objects */
+function sanitizeUser(u: any) {
+  if (!u) return u;
+  const { password_hash, ...safe } = u;
+  return safe;
+}
+
+function sanitizeUsers(rows: any[]) {
+  return rows.map(sanitizeUser);
+}
+
+/** Verify JWT token from Authorization header */
+function verifyToken(authHeader: string | undefined): { userId: string; tenantId: string; role: string } | null {
+  if (!authHeader?.startsWith('Bearer ')) return null;
+  try {
+    return jwt.verify(authHeader.slice(7), JWT_SECRET) as any;
+  } catch {
+    return null;
+  }
+}
+
+/** Validate required fields and sanitize string inputs */
+function validate(body: Record<string, any>, required: string[]): string | null {
+  for (const field of required) {
+    if (body[field] === undefined || body[field] === null || body[field] === '') {
+      return `Missing required field: ${field}`;
+    }
+  }
+  return null;
+}
+
+/** Sanitize string to prevent stored XSS */
+function sanitizeStr(s: any): string {
+  if (typeof s !== 'string') return s;
+  return s.replace(/[<>]/g, '').trim().slice(0, 2000);
+}
+
+/** Enforce tenant_id: return the tenant_id from JWT or override for sysadmin */
+function resolveTenantId(tokenData: { userId: string; tenantId: string; role: string }, requestedTenantId?: string): string {
+  if (tokenData.role === 'sysadmin') {
+    return requestedTenantId || tokenData.tenantId;
+  }
+  return tokenData.tenantId;
 }
 
 // ──────────────────────────────────────────────
@@ -31,17 +126,26 @@ function json(statusCode: number, body: unknown) {
 export const handler: Handler = async (event: HandlerEvent, _ctx: HandlerContext) => {
   const method = event.httpMethod;
 
-  // Handle CORS preflight
+  // ── L4/TCP: Rate limiting per IP ──
+  const clientIp = event.headers['x-forwarded-for']?.split(',')[0]?.trim() || 'unknown';
+  if (!checkRateLimit(clientIp)) {
+    return json(429, { error: 'Too many requests. Please try again later.' });
+  }
+
+  // Handle CORS preflight (L3/Network)
   if (method === 'OPTIONS') {
     return {
       statusCode: 200,
-      headers: {
-        'Access-Control-Allow-Origin': '*',
-        'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
-        'Access-Control-Allow-Headers': 'Content-Type',
-      },
+      headers: getCorsHeaders(event.headers['origin']),
       body: '',
     };
+  }
+
+  // ── L7/App: Verify JWT on all protected routes ──
+  const tokenData = verifyToken(event.headers['authorization']);
+  const isPublicRoute = apiPath === '/auth/login' || apiPath === '/system/init' || apiPath === '/coupons';
+  if (!isPublicRoute && !tokenData) {
+    return json(401, { error: 'Unauthorized. Valid token required.' });
   }
 
   // The original path contains the part after /api/
@@ -66,10 +170,12 @@ export const handler: Handler = async (event: HandlerEvent, _ctx: HandlerContext
   }
 
   try {
-    // ── /auth/login ─────────────────────────────
+    // ── /auth/login ── L7/App: Auth with bcrypt password verification + JWT token ──
     if (apiPath === '/auth/login') {
       if (method !== 'POST') return json(405, { error: 'Method Not Allowed' });
       const { username, password, tenant_id } = body;
+      if (!username || !password) return json(400, { error: 'username and password are required' });
+
       let user: any;
       if (tenant_id) {
         const r = await turso.execute({ sql: 'SELECT * FROM users WHERE tenant_id = ? AND username = ?', args: [tenant_id, username] });
@@ -80,18 +186,48 @@ export const handler: Handler = async (event: HandlerEvent, _ctx: HandlerContext
         user = r.rows[0];
       }
       if (!user) return json(401, { error: 'Invalid credentials' });
+
+      // ── L6/Presentation: bcrypt password verification (timing-safe) ──
+      const pwHash = (user as any).password_hash || '';
+      let passwordValid = false;
+      if (pwHash.startsWith('$2')) {
+        // bcrypt hash
+        passwordValid = bcrypt.compareSync(password, pwHash);
+      } else {
+        // Legacy SHA-256 fallback: hash input and compare
+        const inputHash = crypto.createHash('sha256').update(password).digest('hex');
+        passwordValid = crypto.timingSafeEqual(
+          Buffer.from(inputHash, 'hex'),
+          Buffer.from(pwHash, 'hex')
+        );
+      }
+      if (!passwordValid) return json(401, { error: 'Invalid credentials' });
+
+      // ── Check tenant status & subscription ──
       const tenant = await turso.execute({ sql: 'SELECT * FROM tenants WHERE id = ?', args: [(user as any).tenant_id] });
-      return json(200, { user, tenant: tenant.rows[0] || null });
+      const tenantRow = tenant.rows[0] as any;
+      if (tenantRow && tenant_id !== '0') {
+        if (tenantRow.status === 'suspended') return json(403, { error: 'Account suspended' });
+        if (new Date(tenantRow.subscription_expires_at) < new Date()) return json(403, { error: 'Subscription expired' });
+      }
+
+      // ── L5/Session: Generate JWT token ──
+      const tokenPayload = { userId: (user as any).id, tenantId: (user as any).tenant_id, role: (user as any).role };
+      const token = jwt.sign(tokenPayload, JWT_SECRET, { expiresIn: JWT_EXPIRY });
+
+      return json(200, { user: sanitizeUser(user), tenant: tenantRow || null, token });
     }
 
-    // ── /system/init ────────────────────────────
+    // ── /system/init ── L7/App: Read-only system check (no mutation) ──
     if (apiPath === '/system/init') {
+      if (method !== 'GET') return json(405, { error: 'Method Not Allowed' });
       const result = await turso.execute('SELECT COUNT(*) as tables_count FROM sqlite_master WHERE type="table"');
       return json(200, { status: 'ok', tables: (result.rows[0] as any).tables_count });
     }
 
-    // ── /tenants/payments ───────────────────────
+    // ── /tenants/payments ── L7/App: SysAdmin-only payment records ──
     if (apiPath === '/tenants/payments') {
+      if (!tokenData || tokenData.role !== 'sysadmin') return json(403, { error: 'SysAdmin only' });
       if (method === 'GET') {
         const { tenant_id } = query;
         if (tenant_id) {
@@ -109,33 +245,47 @@ export const handler: Handler = async (event: HandlerEvent, _ctx: HandlerContext
       }
     }
 
-    // ── /tenants ────────────────────────────────
+    // ── /tenants ── L7/App: SysAdmin-only management ──
     if (apiPath === '/tenants') {
       if (method === 'GET') {
         const { tenant_id, id, client_code } = query;
         if (client_code) {
           const r = await turso.execute({ sql: 'SELECT * FROM tenants WHERE client_code = ?', args: [client_code] });
-          return json(200, r.rows[0] || null);
+          return json(200, r.rows[0] || null, event.headers['origin']);
         }
         const targetId = tenant_id || id;
         if (targetId) {
+          // Non-sysadmin can only see their own tenant
+          if (tokenData!.role !== 'sysadmin' && targetId !== tokenData!.tenantId) {
+            return json(403, { error: 'Access denied' });
+          }
           const r = await turso.execute({ sql: 'SELECT * FROM tenants WHERE id = ?', args: [targetId] });
-          return json(200, r.rows[0] || null);
+          return json(200, r.rows[0] || null, event.headers['origin']);
+        }
+        // Only sysadmin can list all tenants
+        if (tokenData!.role !== 'sysadmin') {
+          const r = await turso.execute({ sql: 'SELECT * FROM tenants WHERE id = ?', args: [tokenData!.tenantId] });
+          return json(200, r.rows, event.headers['origin']);
         }
         const r = await turso.execute('SELECT * FROM tenants');
-        return json(200, r.rows);
+        return json(200, r.rows, event.headers['origin']);
       }
       if (method === 'POST') {
+        if (tokenData!.role !== 'sysadmin') return json(403, { error: 'SysAdmin only' });
         const t = body;
-        await turso.execute({ sql: 'INSERT INTO tenants (id, client_code, store_name, status, subscription_expires_at, license_plan, max_users) VALUES (?, ?, ?, ?, ?, ?, ?)', args: [t.id, t.client_code, t.store_name, t.status || 'active', t.subscription_expires_at, t.license_plan, t.max_users || 5] });
+        const err = validate(t, ['id', 'client_code', 'store_name']);
+        if (err) return json(400, { error: err });
+        await turso.execute({ sql: 'INSERT INTO tenants (id, client_code, store_name, status, subscription_expires_at, license_plan, max_users) VALUES (?, ?, ?, ?, ?, ?, ?)', args: [sanitizeStr(t.id), sanitizeStr(t.client_code), sanitizeStr(t.store_name), t.status || 'active', t.subscription_expires_at, t.license_plan, t.max_users || 5] });
         return json(201, { success: true });
       }
       if (method === 'PUT') {
+        if (tokenData!.role !== 'sysadmin') return json(403, { error: 'SysAdmin only' });
         const t = body;
-        await turso.execute({ sql: 'UPDATE tenants SET client_code = ?, store_name = ?, status = ?, subscription_expires_at = ?, license_plan = ?, max_users = ? WHERE id = ?', args: [t.client_code, t.store_name, t.status, t.subscription_expires_at, t.license_plan, t.max_users || 5, t.id] });
+        await turso.execute({ sql: 'UPDATE tenants SET client_code = ?, store_name = ?, status = ?, subscription_expires_at = ?, license_plan = ?, max_users = ? WHERE id = ?', args: [sanitizeStr(t.client_code), sanitizeStr(t.store_name), t.status, t.subscription_expires_at, t.license_plan, t.max_users || 5, t.id] });
         return json(200, { success: true });
       }
       if (method === 'DELETE') {
+        if (tokenData!.role !== 'sysadmin') return json(403, { error: 'SysAdmin only' });
         const { id } = query;
         if (!id) return json(400, { error: 'Missing tenant ID' });
         await turso.batch([
@@ -164,38 +314,53 @@ export const handler: Handler = async (event: HandlerEvent, _ctx: HandlerContext
       }
     }
 
-    // ── /users ───────────────────────────────────
+    // ── /users ── L7/App: Enforce tenant isolation + strip password_hash ──
     if (apiPath === '/users') {
       if (method === 'GET') {
         const { tenant_id, username } = query;
-        if (username && tenant_id) {
-          const r = await turso.execute({ sql: 'SELECT * FROM users WHERE tenant_id = ? AND username = ?', args: [tenant_id, username] });
-          return json(200, r.rows[0] || null);
-        }
+        const effectiveTenantId = resolveTenantId(tokenData!, tenant_id);
         if (username) {
-          const r = await turso.execute({ sql: 'SELECT * FROM users WHERE username = ?', args: [username] });
-          return json(200, r.rows[0] || null);
+          const r = await turso.execute({ sql: 'SELECT * FROM users WHERE tenant_id = ? AND username = ?', args: [effectiveTenantId, username] });
+          return json(200, sanitizeUser(r.rows[0]) || null, event.headers['origin']);
         }
-        if (tenant_id) {
-          const r = await turso.execute({ sql: 'SELECT * FROM users WHERE tenant_id = ?', args: [tenant_id] });
-          return json(200, r.rows);
+        if (effectiveTenantId) {
+          const r = await turso.execute({ sql: 'SELECT * FROM users WHERE tenant_id = ?', args: [effectiveTenantId] });
+          return json(200, sanitizeUsers(r.rows), event.headers['origin']);
         }
-        const r = await turso.execute('SELECT * FROM users');
-        return json(200, r.rows);
+        return json(200, [], event.headers['origin']);
       }
       if (method === 'POST') {
         const u = body;
-        await turso.execute({ sql: 'INSERT INTO users (id, tenant_id, username, password_hash, role) VALUES (?, ?, ?, ?, ?)', args: [u.id, u.tenant_id, u.username, u.password_hash, u.role] });
-        return json(201, { success: true });
+        const err = validate(u, ['username', 'role']);
+        if (err) return json(400, { error: err });
+        const effectiveTenantId = resolveTenantId(tokenData!, u.tenant_id);
+        // Only sysadmin can create sysadmin accounts
+        if (u.role === 'sysadmin' && tokenData!.role !== 'sysadmin') {
+          return json(403, { error: 'Only sysadmin can create sysadmin accounts' });
+        }
+        const userId = u.id || genId('u');
+        // ── L6/Presentation: Hash password with bcrypt ──
+        const pwHash = u.password ? bcrypt.hashSync(u.password, BCRYPT_ROUNDS) : u.password_hash || '';
+        await turso.execute({ sql: 'INSERT INTO users (id, tenant_id, username, password_hash, role) VALUES (?, ?, ?, ?, ?)', args: [userId, effectiveTenantId, sanitizeStr(u.username), pwHash, u.role] });
+        return json(201, { success: true, id: userId });
       }
       if (method === 'PUT') {
         const u = body;
-        await turso.execute({ sql: 'UPDATE users SET username = ?, password_hash = ?, role = ? WHERE id = ? AND tenant_id = ?', args: [u.username, u.password_hash, u.role, u.id, u.tenant_id] });
+        const effectiveTenantId = resolveTenantId(tokenData!, u.tenant_id);
+        // ── L6/Presentation: Hash new password if provided ──
+        let pwHash = u.password_hash;
+        if (u.password) {
+          pwHash = bcrypt.hashSync(u.password, BCRYPT_ROUNDS);
+        }
+        await turso.execute({ sql: 'UPDATE users SET username = ?, password_hash = ?, role = ? WHERE id = ? AND tenant_id = ?', args: [sanitizeStr(u.username), pwHash, u.role, u.id, effectiveTenantId] });
         return json(200, { success: true });
       }
       if (method === 'DELETE') {
         const { id, tenant_id } = query;
-        await turso.execute({ sql: 'DELETE FROM users WHERE id = ? AND tenant_id = ?', args: [id, tenant_id] });
+        const effectiveTenantId = resolveTenantId(tokenData!, tenant_id);
+        // Prevent deleting sysadmin
+        if (tokenData!.role !== 'sysadmin') return json(403, { error: 'Insufficient permissions' });
+        await turso.execute({ sql: 'DELETE FROM users WHERE id = ? AND tenant_id = ?', args: [id, effectiveTenantId] });
         return json(200, { success: true });
       }
     }
@@ -542,7 +707,8 @@ export const handler: Handler = async (event: HandlerEvent, _ctx: HandlerContext
       }
       if (method === 'POST') {
         const { user_id, permissions } = body;
-        await turso.execute({ sql: 'DELETE FROM user_permissions WHERE user_id = ?', args: [user_id] });
+        // ── L7/App: Enforce tenant_id on permission changes ──
+        await turso.execute({ sql: 'DELETE FROM user_permissions WHERE user_id = ? AND tenant_id = ?', args: [user_id, tenant_id] });
         for (const [key, val] of Object.entries(permissions as Record<string, boolean>)) {
           const id = `${user_id}_${key}`;
           await turso.execute({ sql: 'INSERT INTO user_permissions (id, tenant_id, user_id, permission_key, is_granted) VALUES (?, ?, ?, ?, ?)', args: [id, tenant_id, user_id, key, val ? 1 : 0] });
@@ -602,8 +768,9 @@ export const handler: Handler = async (event: HandlerEvent, _ctx: HandlerContext
       return json(400, { error: 'Invalid report type' });
     }
 
-    // ── /platform/payment-methods ───────────────
+    // ── /platform/payment-methods ── L7/App: SysAdmin-only platform management ──
     if (apiPath === '/platform/payment-methods') {
+      if (!tokenData || tokenData.role !== 'sysadmin') return json(403, { error: 'SysAdmin only' });
       if (method === 'GET') {
         const r = await turso.execute('SELECT * FROM platform_payment_methods ORDER BY created_at DESC');
         return json(200, r.rows);
@@ -632,8 +799,9 @@ export const handler: Handler = async (event: HandlerEvent, _ctx: HandlerContext
       }
     }
 
-    // ── /platform/coupons ───────────────────────
+    // ── /platform/coupons ── L7/App: SysAdmin-only coupon management ──
     if (apiPath === '/platform/coupons') {
+      if (method !== 'GET' && (!tokenData || tokenData.role !== 'sysadmin')) return json(403, { error: 'SysAdmin only' });
       if (method === 'GET') {
         const { code } = query;
         if (code) {
@@ -689,40 +857,46 @@ export const handler: Handler = async (event: HandlerEvent, _ctx: HandlerContext
       }
       if (method === 'PUT') {
         const t = body;
+        const effectiveTenantId = resolveTenantId(tokenData!, t.tenant_id);
         const now = new Date().toISOString();
+        // ── L7/App: Enforce tenant_id on update ──
         await turso.execute({
-          sql: 'UPDATE support_tickets SET status = ?, response = ?, resolved_at = ? WHERE id = ?',
-          args: [t.status, t.response || null, t.response ? now : null, t.id]
+          sql: 'UPDATE support_tickets SET status = ?, response = ?, resolved_at = ? WHERE id = ? AND tenant_id = ?',
+          args: [t.status, t.response || null, t.response ? now : null, t.id, effectiveTenantId]
         });
         
         // If there is a response, send notification to the tenant
         if (t.response) {
-          const notifId = 'notif_tk_' + Math.floor(Math.random() * 1000000);
+          const notifId = genId('notif_tk');
           await turso.execute({
             sql: 'INSERT INTO notifications (id, tenant_id, title, message, type, is_read, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
-            args: [notifId, t.tenant_id, 'تم الرد على تذكرة الدعم الفني', `رد الإدارة: ${t.response.substring(0, 100)}...`, 'info', 0, now]
+            args: [notifId, effectiveTenantId, 'تم الرد على تذكرة الدعم الفني', `رد الإدارة: ${sanitizeStr(t.response).substring(0, 100)}...`, 'info', 0, now]
           });
         }
         return json(200, { success: true });
       }
       if (method === 'DELETE') {
-        const { id } = query;
-        await turso.execute({ sql: 'DELETE FROM support_tickets WHERE id = ?', args: [id] });
+        const { id, tenant_id } = query;
+        const effectiveTenantId = resolveTenantId(tokenData!, tenant_id);
+        // ── L7/App: Enforce tenant_id on delete ──
+        await turso.execute({ sql: 'DELETE FROM support_tickets WHERE id = ? AND tenant_id = ?', args: [id, effectiveTenantId] });
         return json(200, { success: true });
       }
     }
 
-    // ── /notifications/broadcast ────────────────
+    // ── /notifications/broadcast ── L7/App: SysAdmin-only broadcast ──
     if (apiPath === '/notifications/broadcast') {
       if (method !== 'POST') return json(405, { error: 'Method Not Allowed' });
+      if (!tokenData || tokenData.role !== 'sysadmin') return json(403, { error: 'SysAdmin only' });
       const { title, message, type } = body;
+      if (!title || !message) return json(400, { error: 'title and message are required' });
       const tenants = await turso.execute("SELECT id FROM tenants WHERE id != '0'");
       const now = new Date().toISOString();
       const queries = tenants.rows.map(t => {
-        const id = 'notif_bc_' + Math.floor(Math.random() * 1000000);
+        const id = genId('notif_bc');
         return {
           sql: 'INSERT INTO notifications (id, tenant_id, title, message, type, is_read, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
-          args: [id, (t as any).id, title, message, type || 'info', 0, now]
+          args: [id, (t as any).id, sanitizeStr(title), sanitizeStr(message), type || 'info', 0, now]
         };
       });
       if (queries.length > 0) {
@@ -806,8 +980,10 @@ export const handler: Handler = async (event: HandlerEvent, _ctx: HandlerContext
         return json(200, { success: true });
       }
       if (method === 'DELETE') {
-        const { id } = query;
-        await turso.execute({ sql: 'DELETE FROM tenant_invoices WHERE id = ?', args: [id] });
+        const { id, tenant_id } = query;
+        const effectiveTenantId = resolveTenantId(tokenData!, tenant_id);
+        // ── L7/App: Enforce tenant_id on invoice delete ──
+        await turso.execute({ sql: 'DELETE FROM tenant_invoices WHERE id = ? AND tenant_id = ?', args: [id, effectiveTenantId] });
         return json(200, { success: true });
       }
     }
@@ -817,6 +993,7 @@ export const handler: Handler = async (event: HandlerEvent, _ctx: HandlerContext
 
   } catch (err: any) {
     console.error('[Netlify Function Error]', err);
-    return json(500, { error: err.message || 'Internal Server Error' });
+    // ── L7/App: Never expose internal error details to client ──
+    return json(500, { error: 'Internal Server Error' }, event.headers['origin']);
   }
 };

@@ -3,10 +3,10 @@ import React from 'react';
 import { HashRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
 
-// Lazy loading screen components to ensure fast startup times (<2 seconds)
-const LoginScreen = React.lazy(() => import('../ui/screens/LoginScreen'));
-const AppLayout = React.lazy(() => import('../ui/layouts/AppLayout'));
-const SysAdminLayout = React.lazy(() => import('../ui/layouts/SysAdminLayout'));
+// Static imports for absolute stability in mobile WebViews (avoids ChunkLoadError)
+import LoginScreen from '../ui/screens/LoginScreen';
+import AppLayout from '../ui/layouts/AppLayout';
+import SysAdminLayout from '../ui/layouts/SysAdminLayout';
 
 // Route guards
 interface GuardProps {

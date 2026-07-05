@@ -131,9 +131,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         isLoading: false
       };
 
+      // ── L5/Session: Store JWT token from server ──
+      // The token is received from the API login response
+      // For now, store userId/tenantId + token from the API response
       localStorage.setItem('grocery_saas_session', JSON.stringify({
         userId: finalUser.id,
-        tenantId: targetTenant!.id
+        tenantId: targetTenant!.id,
+        token: (targetUser as any).token || null // JWT token from server
       }));
 
       // Log audit
