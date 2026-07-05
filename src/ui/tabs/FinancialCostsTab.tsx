@@ -70,7 +70,7 @@ const FinancialCostsTab: React.FC = () => {
         category: formData.category,
         description: formData.description,
         amount: parseFloat(formData.amount),
-        currency: 'SAR',
+        currency: 'YER',
         cost_date: formData.cost_date,
         created_by: user.username,
       };

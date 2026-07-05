@@ -137,7 +137,7 @@ export async function initializeSchemaAndSeed(): Promise<void> {
   for (const p of products100) {
     await db.execute(
       `INSERT INTO products (id, tenant_id, name, barcode, purchase_price, sale_price, currency, quantity, category, unit_of_measure, min_stock, max_stock, expiry_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [p.id, '100', p.name, p.barcode, p.buy, p.sell, 'SAR', p.qty, p.cat, p.unit, p.min, p.max, p.expiry]
+      [p.id, '100', p.name, p.barcode, p.buy, p.sell, 'YER', p.qty, p.cat, p.unit, p.min, p.max, p.expiry]
     );
     await db.execute(
       'INSERT INTO inventory_movements (id, tenant_id, product_id, type, quantity, created_at) VALUES (?, ?, ?, ?, ?, ?)',
@@ -160,7 +160,7 @@ export async function initializeSchemaAndSeed(): Promise<void> {
   for (const p of products200) {
     await db.execute(
       `INSERT INTO products (id, tenant_id, name, barcode, purchase_price, sale_price, currency, quantity, category, unit_of_measure, min_stock, max_stock, expiry_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [p.id, '200', p.name, p.barcode, p.buy, p.sell, 'SAR', p.qty, p.cat, p.unit, p.min, p.max, p.expiry]
+      [p.id, '200', p.name, p.barcode, p.buy, p.sell, 'YER', p.qty, p.cat, p.unit, p.min, p.max, p.expiry]
     );
     await db.execute(
       'INSERT INTO inventory_movements (id, tenant_id, product_id, type, quantity, created_at) VALUES (?, ?, ?, ?, ?, ?)',
@@ -179,7 +179,7 @@ export async function initializeSchemaAndSeed(): Promise<void> {
   for (const p of products300) {
     await db.execute(
       `INSERT INTO products (id, tenant_id, name, barcode, purchase_price, sale_price, currency, quantity, category, unit_of_measure, min_stock, max_stock, expiry_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [p.id, '300', p.name, p.barcode, p.buy, p.sell, 'SAR', p.qty, p.cat, p.unit, p.min, p.max, p.expiry]
+      [p.id, '300', p.name, p.barcode, p.buy, p.sell, 'YER', p.qty, p.cat, p.unit, p.min, p.max, p.expiry]
     );
     await db.execute(
       'INSERT INTO inventory_movements (id, tenant_id, product_id, type, quantity, created_at) VALUES (?, ?, ?, ?, ?, ?)',
@@ -340,7 +340,7 @@ export async function initializeSchemaAndSeed(): Promise<void> {
     { tid: '100', title: 'مرحباً بكم في سوبرماركت المكلا الرئيسي', message: 'تم تهيئة النظام بنجاح. جاهزين للعمل!', type: 'success' },
     { tid: '100', title: 'تنبيه مخزون منخفض', message: 'المنتج "مكسرات لوز مقشر" وصل إلى 12 وحدة فقط.', type: 'warning' },
     { tid: '100', title: 'تنبيه انتهاء صلاحية', message: 'المنتج "جبنة بيضاء بلدية" سينتهي خلال 5 أيام.', type: 'warning' },
-    { tid: '100', title: 'تقرير المبيعات الأسبوعي', message: 'تم إنجاز 50 فاتورة بيع هذا الأسبوع. إجمالي المبيعات: 12,500 SAR', type: 'info' },
+    { tid: '100', title: 'تقرير المبيعات الأسبوعي', message: 'تم إنجاز 50 فاتورة بيع هذا الأسبوع. إجمالي المبيعات: 12,500 ر.ي', type: 'info' },
     { tid: '100', title: 'عميل مميز', message: 'العميل "فؤاد محمد الحجري" تجاوز 500 نقطة ولاء!', type: 'success' },
     { tid: '100', title: 'مخزون منخفض - كاجو', message: 'المنتج "كاجو محمص 200 جرام" وصل إلى 10 وحدات.', type: 'danger' },
     { tid: '200', title: 'مرحباً بكم في بقالة الدهمة', message: 'تم تفعيل جميع الميزات بنجاح.', type: 'success' },
@@ -385,7 +385,7 @@ export async function initializeSchemaAndSeed(): Promise<void> {
     const c = costs[i];
     await db.execute(
       'INSERT INTO financial_costs (id, tenant_id, category, description, amount, currency, cost_date, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-      [`cost_${i + 1}`, c.tid, c.cat, c.desc, c.amount, 'SAR', daysAgo(now, c.day).split('T')[0], 'admin', daysAgo(now, c.day)]
+      [`cost_${i + 1}`, c.tid, c.cat, c.desc, c.amount, 'YER', daysAgo(now, c.day).split('T')[0], 'admin', daysAgo(now, c.day)]
     );
   }
 
@@ -447,7 +447,7 @@ export async function initializeSchemaAndSeed(): Promise<void> {
   for (const d of debts) {
     await db.execute(
       'INSERT INTO debts (id, tenant_id, customer_id, amount, currency, description, status, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-      [d.id, '100', d.cust, d.amount, 'SAR', d.desc, d.status, d.by, daysAgo(now, d.day)]
+      [d.id, '100', d.cust, d.amount, 'YER', d.desc, d.status, d.by, daysAgo(now, d.day)]
     );
   }
 
@@ -471,7 +471,7 @@ export async function initializeSchemaAndSeed(): Promise<void> {
     { action: 'تهيئة نظام سوبرماركت المكلا الرئيسي', by: 'System', day: 45 },
     { action: 'تسجيل دخول المدير', by: 'admin', day: 40 },
     { action: 'إضافة 45 منتج للمخزون', by: 'admin', day: 40 },
-    { action: 'تسجيل أول فاتورة بيع - 167 SAR', by: 'salim', day: 39 },
+    { action: 'تسجيل أول فاتورة بيع - 167 ر.ي', by: 'salim', day: 39 },
     { action: 'إضافة 20 عميل لنظام الولاء', by: 'admin', day: 38 },
     { action: 'تعديل سعر صرف الريال إلى 395 ي.ر', by: 'admin', day: 35 },
     { action: 'إنشاء 6 كوبونات خصم للموسم', by: 'admin', day: 30 },
@@ -480,7 +480,7 @@ export async function initializeSchemaAndSeed(): Promise<void> {
     { action: 'معالجة 4 مرتجعات', by: 'omar', day: 15 },
     { action: 'إنشاء 4 عروض ترويجية', by: 'admin', day: 10 },
     { action: 'تسجيل دخول الموظف حسن', by: 'hassan', day: 8 },
-    { action: 'إضافة تكاليف مالية شهرية - 24,480 SAR', by: 'admin', day: 5 },
+    { action: 'إضافة تكاليف مالية شهرية - 24,480 ر.ي', by: 'admin', day: 5 },
     { action: 'تحديث أسعار 8 منتجات', by: 'admin', day: 3 },
     { action: 'معالجة مرتجع جديد - عسل', by: 'admin', day: 1 },
     { action: 'تهيئة بقالة الدهمة للتموين', by: 'System', day: 30 },

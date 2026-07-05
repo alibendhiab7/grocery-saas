@@ -151,7 +151,7 @@ const InventoryTab: React.FC = () => {
     let success = false;
     const productData = {
       name: prodName, barcode: prodBarcode, purchase_price: purchaseVal,
-      sale_price: saleVal, quantity: qtyVal, currency: 'SAR' as const,
+      sale_price: saleVal, quantity: qtyVal, currency: 'YER' as const,
       category: prodCategory || undefined, unit_of_measure: prodUnit,
       min_stock: parseInt(prodMinStock) || 5, max_stock: parseInt(prodMaxStock) || 100,
       expiry_date: prodExpiry || undefined,
@@ -250,7 +250,7 @@ const InventoryTab: React.FC = () => {
 
         await addProduct(tenant.id, {
           name, barcode, purchase_price: buy, sale_price: sell,
-          quantity: qty, currency: 'SAR', category: cat || undefined,
+          quantity: qty, currency: 'YER', category: cat || undefined,
         }, user.username);
         imported++;
       }
