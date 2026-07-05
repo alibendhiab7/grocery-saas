@@ -1,44 +1,39 @@
-﻿{
-    "name":  "dukkan",
-    "private":  true,
-    "version":  "0.0.0",
-    "type":  "module",
-    "scripts":  {
-                    "dev":  "vite",
-                    "build":  "tsc -b \u0026\u0026 vite build",
-                    "lint":  "oxlint",
-                    "preview":  "vite preview",
-                    "db:reset":  "node --env-file=.env --import tsx api/db/run-reset.ts",
-                    "db:migrate":  "node --env-file=.env --import tsx api/db/run-migrate.ts",
-                    "db:seed":  "node --env-file=.env --import tsx api/db/run-seed.ts",
-                    "db:setup":  "node --env-file=.env --import tsx api/db/run-reset.ts \u0026\u0026 node --env-file=.env --import tsx api/db/run-migrate.ts \u0026\u0026 node --env-file=.env --import tsx api/db/run-seed.ts",
-                    "android:build":  "npm run build \u0026\u0026 npx cap sync android",
-                    "android:open":  "npx cap open android"
-                },
-    "dependencies":  {
-                         "@capacitor/android":  "^8.4.1",
-                         "@capacitor/cli":  "^8.4.1",
-                         "@capacitor/core":  "^8.4.1",
-                         "@libsql/client":  "^0.17.4",
-                         "canvas-confetti":  "^1.9.4",
-                         "lucide-react":  "^1.21.0",
-                         "react":  "^19.2.7",
-                         "react-dom":  "^19.2.7",
-                         "react-router-dom":  "^7.18.0",
-                         "zustand":  "^5.0.14"
-                     },
-    "devDependencies":  {
-                            "@netlify/functions":  "^5.3.0",
-                            "@tailwindcss/vite":  "^4.3.1",
-                            "@types/canvas-confetti":  "^1.9.0",
-                            "@types/node":  "^24.13.2",
-                            "@types/react":  "^19.2.17",
-                            "@types/react-dom":  "^19.2.3",
-                            "@vitejs/plugin-react":  "^6.0.2",
-                            "oxlint":  "^1.69.0",
-                            "tailwindcss":  "^4.3.1",
-                            "tsx":  "^4.22.4",
-                            "typescript":  "~6.0.2",
-                            "vite":  "^8.1.0"
-                        }
+{
+  "name": "dukkan",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "lint": "oxlint",
+    "preview": "vite preview",
+    "db:reset": "node --env-file=.env --import tsx api/db/run-reset.ts",
+    "db:migrate": "node --env-file=.env --import tsx api/db/run-migrate.ts",
+    "db:seed": "node --env-file=.env --import tsx api/db/run-seed.ts",
+    "db:setup": "node --env-file=.env --import tsx api/db/run-reset.ts && node --env-file=.env --import tsx api/db/run-migrate.ts && node --env-file=.env --import tsx api/db/run-seed.ts"
+  },
+  "dependencies": {
+    "@libsql/client": "^0.17.4",
+    "canvas-confetti": "^1.9.4",
+    "lucide-react": "^1.21.0",
+    "react": "^19.2.7",
+    "react-dom": "^19.2.7",
+    "react-router-dom": "^7.18.0",
+    "zustand": "^5.0.14"
+  },
+  "devDependencies": {
+    "@netlify/functions": "^5.3.0",
+    "@tailwindcss/vite": "^4.3.1",
+    "@types/canvas-confetti": "^1.9.0",
+    "@types/node": "^24.13.2",
+    "@types/react": "^19.2.17",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^6.0.2",
+    "oxlint": "^1.69.0",
+    "tailwindcss": "^4.3.1",
+    "tsx": "^4.22.4",
+    "typescript": "~6.0.2",
+    "vite": "^8.1.0"
+  }
 }
