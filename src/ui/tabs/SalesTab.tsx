@@ -439,7 +439,13 @@ const SalesTab: React.FC = () => {
           <button onClick={() => setShowDiscountModal(true)} className="btn btn-secondary" style={{ padding: '0.35rem 0.6rem', fontSize: '0.7rem', border: 'none' }} disabled={cartItems.length === 0}>
             <Percent size={12} /> خصم
           </button>
-          <button onClick={openVoidModal} className="btn btn-secondary" style={{ padding: '0.35rem 0.6rem', fontSize: '0.7rem', border: 'none' }}>
+          <button onClick={() => {
+            if (cartItems.length === 0) return;
+            if (window.confirm('هل تريد إلغاء الفاتورة الحالية وتفريغ السلة؟')) {
+              clearCart();
+              addToast('info', 'تم تفريغ السلة');
+            }
+          }} className="btn btn-secondary" style={{ padding: '0.35rem 0.6rem', fontSize: '0.7rem', border: 'none' }}>
             <Ban size={12} /> إلغاء
           </button>
         </div>
