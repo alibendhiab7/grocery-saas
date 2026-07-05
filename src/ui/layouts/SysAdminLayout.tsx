@@ -113,6 +113,13 @@ const SysAdminLayout: React.FC = () => {
   useEffect(() => {
     fetchSysAdminData();
     loadAuditLogs('0');
+
+    const interval = setInterval(() => {
+      fetchSysAdminData();
+      loadAuditLogs('0');
+    }, 30000);
+
+    return () => clearInterval(interval);
   }, [loadAuditLogs]);
 
   // Handler for custom message alerts auto-clearing
