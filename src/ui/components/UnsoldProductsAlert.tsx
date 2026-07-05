@@ -73,7 +73,7 @@ const UnsoldProductsAlert: React.FC = () => {
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', maxHeight: '250px', overflowY: 'auto' }}>
         {unsoldProducts.map((p, idx) => (
-          <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.5rem 0.65rem', backgroundColor: 'hsl(38, 92%, 95%)', borderRadius: '6px', fontSize: '0.8rem' }}>
+          <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.5rem 0.65rem', backgroundColor: 'var(--warning-bg)', borderRadius: '6px', fontSize: '0.8rem' }}>
             <div>
               <p style={{ fontWeight: '600' }}>{p.name}</p>
               <code style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>{p.barcode}</code>
