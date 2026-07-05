@@ -549,7 +549,7 @@ td { padding: 0.85rem; border-bottom: 1px solid var(--border); }
   align-items: center;
   justify-content: space-between;
   padding: 0.75rem 1.5rem;
-  background: var(--surface);
+  background: linear-gradient(135deg, var(--surface) 0%, var(--primary-lighter) 100%);
   border-bottom: 1px solid var(--border);
   position: sticky;
   top: 0;
@@ -571,7 +571,7 @@ td { padding: 0.85rem; border-bottom: 1px solid var(--border); }
 
 .admin-layout-container {
   display: grid;
-  grid-template-columns: 260px 1fr;
+  grid-template-columns: 280px 1fr;
   min-height: calc(100vh - 56px);
   position: relative;
 }
@@ -593,6 +593,178 @@ td { padding: 0.85rem; border-bottom: 1px solid var(--border); }
 }
 [data-theme="dark"] .sidebar-admin {
   background: var(--surface);
+}
+
+/* SysAdmin Dashboard Stats */
+.sysadmin-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.sysadmin-stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 1.25rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative;
+  overflow: hidden;
+}
+
+.sysadmin-stat-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 4px;
+  height: 100%;
+  background: var(--primary);
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+}
+
+.sysadmin-stat-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-md);
+  border-color: var(--primary-light);
+}
+
+.sysadmin-stat-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+}
+
+.sysadmin-stat-icon.stores { background: var(--primary-lighter); color: var(--primary); }
+.sysadmin-stat-icon.revenue { background: var(--secondary-light); color: var(--secondary-dark); }
+.sysadmin-stat-icon.users { background: #EDE9FE; color: #7C3AED; }
+.sysadmin-stat-icon.tickets { background: #FEE2E2; color: #DC2626; }
+
+.sysadmin-stat-info {
+  flex: 1;
+}
+
+.sysadmin-stat-value {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--text-dark);
+  line-height: 1;
+}
+
+.sysadmin-stat-label {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-top: 0.25rem;
+}
+
+/* SysAdmin Store Card */
+.sysadmin-store-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 1.5rem;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.sysadmin-store-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-md);
+  border-color: var(--primary-light);
+}
+
+.sysadmin-store-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.sysadmin-store-name {
+  font-weight: 700;
+  font-size: 1.1rem;
+  color: var(--text-dark);
+  margin: 0;
+}
+
+.sysadmin-store-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.sysadmin-store-meta-item {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.sysadmin-store-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* SysAdmin Section Title */
+.sysadmin-section-title {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--text-dark);
+  margin-bottom: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* SysAdmin Responsive */
+@media (max-width: 1024px) {
+  .sysadmin-stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  .sysadmin-stats {
+    grid-template-columns: 1fr;
+  }
+  .admin-layout-container {
+    grid-template-columns: 1fr;
+  }
+  .sidebar-admin {
+    position: fixed;
+    top: 56px;
+    right: 0;
+    bottom: 0;
+    width: 280px;
+    height: calc(100vh - 56px);
+    transform: translateX(100%);
+    box-shadow: -4px 0 20px rgba(0, 0, 0, 0.15);
+    z-index: 45;
+  }
+  .sidebar-admin.open {
+    transform: translateX(0);
+  }
+  .sidebar-backdrop {
+    position: fixed;
+    inset: 56px 0 0 0;
+    background: rgba(0, 0, 0, 0.4);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    z-index: 40;
+  }
 }
 
 .sidebar-profile {

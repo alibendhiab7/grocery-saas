@@ -1288,19 +1288,30 @@ const SysAdminLayout: React.FC = () => {
         {/* Sidebar Nav */}
         <aside className={`sidebar-admin ${isSidebarOpen ? 'open' : ''}`}>
 
+          <button
+            onClick={() => {
+              setActiveTab('invoices');
+              setIsSidebarOpen(false);
+            }}
+            className="sidebar-nav-item"
+            style={{
+              backgroundColor: activeTab === 'invoices' ? 'var(--primary-lighter)' : 'transparent',
+              color: activeTab === 'invoices' ? 'var(--primary)' : 'var(--text)',
+            }}
+          >
+            <Store size={18} />
+            <span>المتجر والاشتراكات</span>
+          </button>
 
           <button
             onClick={() => {
               setActiveTab('users');
               setIsSidebarOpen(false);
             }}
-            className="btn"
+            className="sidebar-nav-item"
             style={{
-              justifyContent: 'flex-start',
               backgroundColor: activeTab === 'users' ? 'var(--primary-lighter)' : 'transparent',
               color: activeTab === 'users' ? 'var(--primary)' : 'var(--text)',
-              border: 'none',
-              padding: '0.75rem 1rem'
             }}
           >
             <Users size={18} />
@@ -1309,34 +1320,14 @@ const SysAdminLayout: React.FC = () => {
 
           <button
             onClick={() => {
-              setActiveTab('invoices');
-              setIsSidebarOpen(false);
-            }}
-            className="btn"
-            style={{
-              justifyContent: 'flex-start',
-              backgroundColor: activeTab === 'invoices' ? 'var(--primary-lighter)' : 'transparent',
-              color: activeTab === 'invoices' ? 'var(--primary)' : 'var(--text)',
-              border: 'none',
-              padding: '0.75rem 1rem'
-            }}
-          >
-            <Receipt size={18} />
-            <span>الاشتراكات والفوترة</span>
-          </button>
-
-          <button
-            onClick={() => {
               setActiveTab('audit');
               setIsSidebarOpen(false);
             }}
-            className="btn"
+            className="sidebar-nav-item"
             style={{
-              justifyContent: 'flex-start',
               backgroundColor: activeTab === 'audit' ? 'var(--primary-lighter)' : 'transparent',
               color: activeTab === 'audit' ? 'var(--primary)' : 'var(--text)',
-              border: 'none',
-              padding: '0.75rem 1rem'
+              color: activeTab === 'audit' ? 'var(--primary)' : 'var(--text)',
             }}
           >
             <FileText size={18} />
@@ -1348,13 +1339,10 @@ const SysAdminLayout: React.FC = () => {
               setActiveTab('coupons');
               setIsSidebarOpen(false);
             }}
-            className="btn"
+            className="sidebar-nav-item"
             style={{
-              justifyContent: 'flex-start',
               backgroundColor: activeTab === 'coupons' ? 'var(--primary-lighter)' : 'transparent',
               color: activeTab === 'coupons' ? 'var(--primary)' : 'var(--text)',
-              border: 'none',
-              padding: '0.75rem 1rem'
             }}
           >
             <Tag size={18} />
@@ -1366,13 +1354,10 @@ const SysAdminLayout: React.FC = () => {
               setActiveTab('payment_methods');
               setIsSidebarOpen(false);
             }}
-            className="btn"
+            className="sidebar-nav-item"
             style={{
-              justifyContent: 'flex-start',
               backgroundColor: activeTab === 'payment_methods' ? 'var(--primary-lighter)' : 'transparent',
               color: activeTab === 'payment_methods' ? 'var(--primary)' : 'var(--text)',
-              border: 'none',
-              padding: '0.75rem 1rem'
             }}
           >
             <CreditCard size={18} />
@@ -1389,8 +1374,6 @@ const SysAdminLayout: React.FC = () => {
               justifyContent: 'flex-start',
               backgroundColor: activeTab === 'support' ? 'var(--primary-lighter)' : 'transparent',
               color: activeTab === 'support' ? 'var(--primary)' : 'var(--text)',
-              border: 'none',
-              padding: '0.75rem 1rem'
             }}
           >
             <LifeBuoy size={18} />
@@ -1402,13 +1385,10 @@ const SysAdminLayout: React.FC = () => {
               setActiveTab('broadcast');
               setIsSidebarOpen(false);
             }}
-            className="btn"
+            className="sidebar-nav-item"
             style={{
-              justifyContent: 'flex-start',
               backgroundColor: activeTab === 'broadcast' ? 'var(--primary-lighter)' : 'transparent',
               color: activeTab === 'broadcast' ? 'var(--primary)' : 'var(--text)',
-              border: 'none',
-              padding: '0.75rem 1rem'
             }}
           >
             <Megaphone size={18} />
@@ -1446,7 +1426,47 @@ const SysAdminLayout: React.FC = () => {
 
         {/* Content Area */}
         <main style={{ padding: '2rem', overflowY: 'auto', width: '100%', maxWidth: '100%' }}>
-          
+
+          {/* Dashboard Stats */}
+          <div className="sysadmin-stats animate-fade-in">
+            <div className="sysadmin-stat-card">
+              <div className="sysadmin-stat-icon stores">
+                <Store size={24} />
+              </div>
+              <div className="sysadmin-stat-info">
+                <div className="sysadmin-stat-value">{tenants.length}</div>
+                <div className="sysadmin-stat-label">إجمالي المتاجر</div>
+              </div>
+            </div>
+            <div className="sysadmin-stat-card">
+              <div className="sysadmin-stat-icon revenue">
+                <DollarSign size={24} />
+              </div>
+              <div className="sysadmin-stat-info">
+                <div className="sysadmin-stat-value">{invoices.length}</div>
+                <div className="sysadmin-stat-label">الفواتير</div>
+              </div>
+            </div>
+            <div className="sysadmin-stat-card">
+              <div className="sysadmin-stat-icon users">
+                <Users size={24} />
+              </div>
+              <div className="sysadmin-stat-info">
+                <div className="sysadmin-stat-value">{globalUsers.length}</div>
+                <div className="sysadmin-stat-label">المستخدمون</div>
+              </div>
+            </div>
+            <div className="sysadmin-stat-card">
+              <div className="sysadmin-stat-icon tickets">
+                <LifeBuoy size={24} />
+              </div>
+              <div className="sysadmin-stat-info">
+                <div className="sysadmin-stat-value">{supportTickets.length}</div>
+                <div className="sysadmin-stat-label">تذاكر الدعم</div>
+              </div>
+            </div>
+          </div>
+
           {error && (
             <div className="card" style={{
               backgroundColor: 'hsl(0, 80%, 95%)', color: 'var(--danger)', borderRight: '4px solid var(--danger)', padding: '0.75rem 1rem', borderRadius: '8px', marginBottom: '1.5rem', fontWeight: '600'
