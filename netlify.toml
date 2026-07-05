@@ -5,7 +5,7 @@
 
 [functions]
   node_bundler = "esbuild"
-  external_node_modules = ["@libsql/client"]
+  external_node_modules = ["@libsql/client", "jsonwebtoken", "bcryptjs"]
   # L4/TCP: 10s timeout for serverless functions
   timeout = 10
 
