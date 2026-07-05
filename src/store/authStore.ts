@@ -2,7 +2,6 @@
 import { create } from 'zustand';
 import type { User, Tenant, TenantSettings } from '../core/repositories/interfaces';
 import { tenantRepo, userRepo, settingsRepo, auditRepo } from '../core/repositories/turso';
-import { comparePassword } from '../core/utils/hash';
 
 interface AuthState {
   user: User | null;
@@ -83,20 +82,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         return false;
       }
 
-      // 2. Validate Password Hash
-      const passwordMatch = await comparePassword(password, targetUser.password_hash);
-      if (!passwordMatch) {
-        // Audit failed login
-        if (targetTenant) {
-          await auditRepo.create({
-            tenant_id: targetTenant.id,
-            action: `محاولة تسجيل دخول فاشلة للمستخدم: ${username}`,
-            performed_by: username
-          });
-        }
-        set({ error: 'اسم المستخدم أو كلمة المرور غير صحيحة', isLoading: false });
-        return false;
-      }
+      // 2. Server already verified password via /auth/login API
+      // No client-side hash comparison needed
 
       // 3. Load Tenant settings (if not SysAdmin)
       let targetSettings: TenantSettings | null = null;
