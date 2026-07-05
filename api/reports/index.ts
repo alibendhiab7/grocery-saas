@@ -55,6 +55,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     if (type === 'audit') {
+      if (req.method === 'POST') {
+        const { tenant_id: tid, action, performed_by } = req.body;
+        const logId = 'log_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7);
+        await turso.execute({
+          sql: 'INSERT INTO audit_logs (id, tenant_id, action, performed_by, created_at) VALUES (?, ?, ?, ?, ?)',
+          args: [logId, tid || '0', action || '', performed_by || 'system', new Date().toISOString()]
+        });
+        return res.status(201).json({ success: true, id: logId });
+      }
       if (req.method === 'DELETE' && tenant_id === 'all') {
         await turso.execute('DELETE FROM audit_logs');
         return res.status(200).json({ success: true });

@@ -181,8 +181,8 @@ export const api = {
     audit: (tenantId: string) => request<any[]>(`/reports${qs({ tenant_id: tenantId, type: 'audit' })}`),
     inventory: (tenantId: string) => request<any[]>(`/reports${qs({ tenant_id: tenantId, type: 'inventory' })}`),
     createAuditLog: (log: { tenant_id: string; action: string; performed_by: string }) =>
-      request('/reports/audit', { method: 'POST', body: JSON.stringify(log) }),
-    clearAuditLogs: () => request(`/reports${qs({ tenant_id: 'all', type: 'audit' })}`, { method: 'DELETE' }),
+      request(`/reports?type=audit`, { method: 'POST', body: JSON.stringify(log) }),
+    clearAuditLogs: () => request(`/reports?type=audit&tenant_id=all`, { method: 'DELETE' }),
   },
   
   platform: {
