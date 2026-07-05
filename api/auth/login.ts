@@ -1,6 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { turso } from '../db/turso';
-import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -28,18 +27,25 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }
       if (!user) return res.status(401).json({ error: 'Invalid credentials' });
 
-      // ── L6/Presentation: Verify password with bcrypt (timing-safe) ──
+      // ── L6/Presentation: Verify password (timing-safe) ──
       const pwHash = user.password_hash || '';
       let passwordValid = false;
-      if (pwHash.startsWith('$2')) {
-        passwordValid = bcrypt.compareSync(password, pwHash);
+      if (pwHash.startsWith('$pbkdf2$')) {
+        // PBKDF2 hash
+        const parts = pwHash.split('$');
+        const salt = parts[2];
+        const stored = parts[3];
+        const derived = crypto.pbkdf2Sync(password, salt, 100000, 32, 'sha512').toString('hex');
+        passwordValid = crypto.timingSafeEqual(Buffer.from(stored, 'hex'), Buffer.from(derived, 'hex'));
       } else {
         // Legacy SHA-256 fallback
         const inputHash = crypto.createHash('sha256').update(password).digest('hex');
-        passwordValid = crypto.timingSafeEqual(
-          Buffer.from(inputHash, 'hex'),
-          Buffer.from(pwHash, 'hex')
-        );
+        if (inputHash.length === pwHash.length) {
+          passwordValid = crypto.timingSafeEqual(
+            Buffer.from(inputHash, 'hex'),
+            Buffer.from(pwHash, 'hex')
+          );
+        }
       }
       if (!passwordValid) return res.status(401).json({ error: 'Invalid credentials' });
 

@@ -1,13 +1,51 @@
 import { createClient } from '@libsql/client';
 import { Handler, HandlerEvent, HandlerContext } from '@netlify/functions';
-import jwt from 'jsonwebtoken';
-import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 
 // ──────────────────────────────────────────────
 // CONSTANTS & CONFIG
 // ──────────────────────────────────────────────
 const JWT_SECRET = process.env['JWT_SECRET'] || crypto.randomBytes(32).toString('hex');
+
+// ──────────────────────────────────────────────
+// Lightweight JWT (no external deps)
+// ──────────────────────────────────────────────
+function jwtSign(payload: Record<string, any>, secret: string, expiresInSec = 3600): string {
+  const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url');
+  const now = Math.floor(Date.now() / 1000);
+  const body = Buffer.from(JSON.stringify({ ...payload, iat: now, exp: now + expiresInSec })).toString('base64url');
+  const sig = crypto.createHmac('sha256', secret).update(`${header}.${body}`).digest('base64url');
+  return `${header}.${body}.${sig}`;
+}
+
+function jwtVerify(token: string, secret: string): Record<string, any> | null {
+  try {
+    const [header, body, sig] = token.split('.');
+    const expected = crypto.createHmac('sha256', secret).update(`${header}.${body}`).digest('base64url');
+    if (sig !== expected) return null;
+    const payload = JSON.parse(Buffer.from(body, 'base64url').toString());
+    if (payload.exp && payload.exp < Math.floor(Date.now() / 1000)) return null;
+    return payload;
+  } catch { return null; }
+}
+
+// ──────────────────────────────────────────────
+// bcrypt-compatible hash using PBKDF2
+// ──────────────────────────────────────────────
+function bcryptCompatHash(pw: string): string {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const derived = crypto.pbkdf2Sync(pw, salt, 100000, 32, 'sha512').toString('hex');
+  return `$pbkdf2$${salt}$${derived}`;
+}
+
+function bcryptCompatCompare(pw: string, hash: string): boolean {
+  if (!hash.startsWith('$pbkdf2$')) return false;
+  const parts = hash.split('$');
+  const salt = parts[2];
+  const stored = parts[3];
+  const derived = crypto.pbkdf2Sync(pw, salt, 100000, 32, 'sha512').toString('hex');
+  return crypto.timingSafeEqual(Buffer.from(stored, 'hex'), Buffer.from(derived, 'hex'));
+}
 const JWT_EXPIRY = '1h';
 const ALLOWED_ORIGINS = (process.env['ALLOWED_ORIGINS'] || 'https://dukkan-ye.netlify.app').split(',');
 const BCRYPT_ROUNDS = 12;
@@ -89,11 +127,8 @@ function sanitizeUsers(rows: any[]) {
 /** Verify JWT token from Authorization header */
 function verifyToken(authHeader: string | undefined): { userId: string; tenantId: string; role: string } | null {
   if (!authHeader?.startsWith('Bearer ')) return null;
-  try {
-    return jwt.verify(authHeader.slice(7), JWT_SECRET) as any;
-  } catch {
-    return null;
-  }
+  const payload = jwtVerify(authHeader.slice(7), JWT_SECRET);
+  return payload as { userId: string; tenantId: string; role: string } | null;
 }
 
 /** Validate required fields and sanitize string inputs */
@@ -187,19 +222,25 @@ export const handler: Handler = async (event: HandlerEvent, _ctx: HandlerContext
       }
       if (!user) return json(401, { error: 'Invalid credentials' });
 
-      // ── L6/Presentation: bcrypt password verification (timing-safe) ──
+      // ── L6/Presentation: password verification (timing-safe) ──
       const pwHash = (user as any).password_hash || '';
       let passwordValid = false;
-      if (pwHash.startsWith('$2')) {
-        // bcrypt hash
-        passwordValid = bcrypt.compareSync(password, pwHash);
+      if (pwHash.startsWith('$pbkdf2$')) {
+        // PBKDF2 hash (our format)
+        passwordValid = bcryptCompatCompare(password, pwHash);
+      } else if (pwHash.startsWith('$2')) {
+        // bcrypt hash (legacy from old seed)
+        // Cannot verify bcrypt without bcrypt lib - reject and ask to re-seed
+        passwordValid = false;
       } else {
         // Legacy SHA-256 fallback: hash input and compare
         const inputHash = crypto.createHash('sha256').update(password).digest('hex');
-        passwordValid = crypto.timingSafeEqual(
-          Buffer.from(inputHash, 'hex'),
-          Buffer.from(pwHash, 'hex')
-        );
+        if (inputHash.length === pwHash.length) {
+          passwordValid = crypto.timingSafeEqual(
+            Buffer.from(inputHash, 'hex'),
+            Buffer.from(pwHash, 'hex')
+          );
+        }
       }
       if (!passwordValid) return json(401, { error: 'Invalid credentials' });
 
@@ -213,7 +254,7 @@ export const handler: Handler = async (event: HandlerEvent, _ctx: HandlerContext
 
       // ── L5/Session: Generate JWT token ──
       const tokenPayload = { userId: (user as any).id, tenantId: (user as any).tenant_id, role: (user as any).role };
-      const token = jwt.sign(tokenPayload, JWT_SECRET, { expiresIn: JWT_EXPIRY });
+      const token = jwtSign(tokenPayload, JWT_SECRET);
 
       return json(200, { user: sanitizeUser(user), tenant: tenantRow || null, token });
     }
@@ -339,8 +380,8 @@ export const handler: Handler = async (event: HandlerEvent, _ctx: HandlerContext
           return json(403, { error: 'Only sysadmin can create sysadmin accounts' });
         }
         const userId = u.id || genId('u');
-        // ── L6/Presentation: Hash password with bcrypt ──
-        const pwHash = u.password ? bcrypt.hashSync(u.password, BCRYPT_ROUNDS) : u.password_hash || '';
+        // ── L6/Presentation: Hash password with PBKDF2 ──
+        const pwHash = u.password ? bcryptCompatHash(u.password) : u.password_hash || '';
         await turso.execute({ sql: 'INSERT INTO users (id, tenant_id, username, password_hash, role) VALUES (?, ?, ?, ?, ?)', args: [userId, effectiveTenantId, sanitizeStr(u.username), pwHash, u.role] });
         return json(201, { success: true, id: userId });
       }
@@ -350,7 +391,7 @@ export const handler: Handler = async (event: HandlerEvent, _ctx: HandlerContext
         // ── L6/Presentation: Hash new password if provided ──
         let pwHash = u.password_hash;
         if (u.password) {
-          pwHash = bcrypt.hashSync(u.password, BCRYPT_ROUNDS);
+          pwHash = bcryptCompatHash(u.password);
         }
         await turso.execute({ sql: 'UPDATE users SET username = ?, password_hash = ?, role = ? WHERE id = ? AND tenant_id = ?', args: [sanitizeStr(u.username), pwHash, u.role, u.id, effectiveTenantId] });
         return json(200, { success: true });

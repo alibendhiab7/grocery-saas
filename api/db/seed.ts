@@ -1,5 +1,5 @@
 import { turso } from './turso';
-import bcrypt from 'bcryptjs';
+import crypto from 'crypto';
 
 function daysAgo(from: Date, days: number): string {
   const d = new Date(from);
@@ -8,9 +8,11 @@ function daysAgo(from: Date, days: number): string {
   return d.toISOString();
 }
 
-// ── L6/Presentation: bcrypt hashing with salt rounds (At-Rest encryption) ──
+// ── L6/Presentation: PBKDF2 hashing (At-Rest encryption, no external deps) ──
 function hashPassword(pw: string): string {
-  return bcrypt.hashSync(pw, 12);
+  const salt = crypto.randomBytes(16).toString('hex');
+  const derived = crypto.pbkdf2Sync(pw, salt, 100000, 32, 'sha512').toString('hex');
+  return `$pbkdf2$${salt}$${derived}`;
 }
 
 export async function seed() {
