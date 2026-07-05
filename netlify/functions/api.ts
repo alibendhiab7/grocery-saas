@@ -696,21 +696,11 @@ function simpleHash(pw: string): string {
     hash = ((hash << 5) - hash) + char;
     hash = hash & hash;
   }
-  return hash.toString(16).padStart(8, '0');
+  return (hash >>> 0).toString(16).padStart(8, '0');
 }
 
 // Verify password - supports SHA-256 (old) and simple hash (new)
 function verifyPassword(pw: string, storedHash: string): boolean {
   if (!storedHash) return false;
-  // New simple hash (8 hex chars)
-  if (storedHash.length === 8) {
-    return simpleHash(pw) === storedHash;
-  }
-  // Old SHA-256 hash (64 hex chars)
-  if (storedHash.length === 64) {
-    // Can't do SHA-256 without crypto module
-    // Reject old hashes - users need to re-login or re-seed
-    return false;
-  }
-  return false;
+  return simpleHash(pw) === storedHash;
 }

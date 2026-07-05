@@ -14,7 +14,7 @@ function hashPassword(pw: string): string {
     hash = ((hash << 5) - hash) + char;
     hash = hash & hash;
   }
-  return hash.toString(16).padStart(8, '0');
+  return (hash >>> 0).toString(16).padStart(8, '0');
 }
 
 export async function seed() {

@@ -33,7 +33,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         hash = ((hash << 5) - hash) + char;
         hash = hash & hash;
       }
-      const inputHash = hash.toString(16).padStart(8, '0');
+      const inputHash = (hash >>> 0).toString(16).padStart(8, '0');
       if (inputHash !== user.password_hash) return res.status(401).json({ error: 'Invalid credentials' });
 
       const tenant = await turso.execute({ sql: 'SELECT * FROM tenants WHERE id = ?', args: [user.tenant_id] });
