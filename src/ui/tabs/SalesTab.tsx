@@ -3,6 +3,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useAuthStore } from '../../store/authStore';
 import { useInventoryStore } from '../../store/inventoryStore';
 import { useCartStore } from '../../store/cartStore';
+import { useDebtStore } from '../../store/debtStore';
 import { useToastStore } from '../../store/toastStore';
 import { usePromotionStore } from '../../store/promotionStore';
 import { customerRepo, salesRepo } from '../../core/repositories/turso';
@@ -20,13 +21,14 @@ const SalesTab: React.FC = () => {
   const { addToast } = useToastStore();
   const {
     items: cartItems, sarToYerRate, error: cartError, isLoading: isCheckingOut,
-    discount, discountType, customerName, notes, heldCarts,
+    discount, discountType, customerName, customerId, notes, heldCarts,
     splitPayment, splitSar, splitYer,
     addToCart, addToCartByBarcode, updateQty, removeFromCart, clearCart,
     checkout, getTotals, setDiscount, clearDiscount, setCustomer, setNotes,
     holdCurrentCart, recallHeldCart, deleteHeldCart,
     setSplitPayment, setSplitSar, setSplitYer
   } = useCartStore();
+  const { addDebt } = useDebtStore();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [barcodeInput, setBarcodeInput] = useState('');
@@ -131,6 +133,31 @@ const SalesTab: React.FC = () => {
       });
       setShowReceiptModal(true);
       if (tenant) loadProducts(tenant.id);
+    }
+  };
+
+  const handleCheckoutCredit = async () => {
+    if (cartItems.length === 0 || !customerId || !customerName) return;
+    const { yerTotal, finalTotal } = getTotals();
+    const invoiceItems = [...cartItems];
+
+    const success = await checkout(tenant!.id, user!.username);
+    if (success) {
+      await addDebt(tenant!.id, customerId, customerName, finalTotal, `بيع بالآجل`, user!.username);
+      setLastPrintedInvoice({
+        id: 'INV_' + Math.floor(Math.random() * 1000000),
+        items: invoiceItems,
+        yerTotal, finalTotal,
+        rate: sarToYerRate,
+        discount, discountType, discountAmount,
+        date: new Date().toLocaleString('ar-YE'),
+        cashier: user!.username,
+        customer: customerName,
+        isCredit: true,
+      });
+      setShowReceiptModal(true);
+      if (tenant) loadProducts(tenant.id);
+      addToast('info', `تم إضافة ${finalTotal.toLocaleString()} ر.ي لمديونية "${customerName}"`);
     }
   };
 
@@ -533,6 +560,16 @@ const SalesTab: React.FC = () => {
           >
             {isCheckingOut ? 'جاري المعالجة...' : `إتمام البيع — ${finalTotal.toLocaleString()} ر.ي`}
           </button>
+          {customerId && customerName && (
+            <button
+              onClick={handleCheckoutCredit}
+              className="btn btn-secondary"
+              style={{ width: '100%', padding: '0.7rem', fontSize: '0.9rem', border: 'none', marginTop: '0.5rem' }}
+              disabled={cartItems.length === 0 || isCheckingOut}
+            >
+              {isCheckingOut ? 'جاري المعالجة...' : `إتمام بالآجل — ${finalTotal.toLocaleString()} ر.ي`}
+            </button>
+          )}
         </div>
       </div>
 

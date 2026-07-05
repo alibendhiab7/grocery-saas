@@ -394,6 +394,27 @@ export const handler: Handler = async (event: HandlerEvent, _ctx: HandlerContext
       }
     }
 
+    // DEBT LOGS
+    if (p === '/debt-logs') {
+      const tid = q.tenant_id || b?.tenant_id;
+      if (!tid) return json(400, { error: 'tenant_id required' });
+      if (m === 'GET') {
+        const debtId = q.debt_id;
+        let r;
+        if (debtId) {
+          r = await turso.execute({ sql: 'SELECT * FROM debt_logs WHERE debt_id=? AND tenant_id=? ORDER BY created_at DESC', args: [debtId, tid] });
+        } else {
+          r = await turso.execute({ sql: 'SELECT * FROM debt_logs WHERE tenant_id=? ORDER BY created_at DESC', args: [tid] });
+        }
+        return json(200, r.rows);
+      }
+      if (m === 'POST') {
+        const l = b;
+        await turso.execute({ sql: 'INSERT INTO debt_logs (id, tenant_id, debt_id, action, amount, performed_by, created_at) VALUES (?,?,?,?,?,?,?)', args: [l.id, tid, l.debt_id, l.action, l.amount, l.performed_by, l.created_at] });
+        return json(201, { success: true });
+      }
+    }
+
     // PROMOTIONS
     if (p === '/promotions') {
       const tid = q.tenant_id || b?.tenant_id;

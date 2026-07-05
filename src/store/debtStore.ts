@@ -1,201 +1,124 @@
 import { create } from 'zustand';
+import { debtRepo } from '../core/repositories';
+import type { Debt, DebtLog } from '../core/repositories/interfaces';
 
-export interface CustomerDebt {
-  id: string;
-  tenantId: string;
-  customerName: string;
-  amountYer: number;
-  updatedAt: string;
-  phone?: string;
-}
-
-export interface DebtAuditLog {
-  id: string;
-  tenantId: string;
-  debtId: string;
-  customerName: string;
-  type: 'add' | 'reduce' | 'set';
-  amountYer: number;
-  balanceAfterYer: number;
-  notes: string;
-  createdBy: string;
-  createdAt: string;
-}
+export type { Debt as CustomerDebt, DebtLog as DebtAuditLog };
 
 interface DebtState {
-  debts: CustomerDebt[];
-  logs: DebtAuditLog[];
-  loadDebts: (tenantId: string) => void;
-  addDebt: (tenantId: string, customerName: string, amountYer: number, notes: string, username: string, phone?: string) => void;
-  reduceDebt: (tenantId: string, customerName: string, amountYer: number, notes: string, username: string) => void;
-  setDebt: (tenantId: string, customerName: string, amountYer: number, notes: string, username: string, phone?: string) => void;
+  debts: Debt[];
+  logs: DebtLog[];
+  isLoading: boolean;
+  loadDebts: (tenantId: string) => Promise<void>;
+  loadLogs: (tenantId: string) => Promise<void>;
+  addDebt: (tenantId: string, customerId: string, customerName: string, amountYer: number, notes: string, username: string) => Promise<void>;
+  reduceDebt: (tenantId: string, customerId: string, amountYer: number, notes: string, username: string) => Promise<void>;
+  setDebt: (tenantId: string, customerId: string, amountYer: number, notes: string, username: string) => Promise<void>;
 }
 
 export const useDebtStore = create<DebtState>((set, get) => ({
   debts: [],
   logs: [],
+  isLoading: false,
 
-  loadDebts: (tenantId) => {
+  loadDebts: async (tenantId) => {
+    set({ isLoading: true });
     try {
-      const storedDebts = localStorage.getItem(`grocery_debts_${tenantId}`);
-      const storedLogs = localStorage.getItem(`grocery_debt_logs_${tenantId}`);
-      set({
-        debts: storedDebts ? JSON.parse(storedDebts) : [],
-        logs: storedLogs ? JSON.parse(storedLogs) : [],
+      const debts = await debtRepo.getAll(tenantId);
+      set({ debts, isLoading: false });
+    } catch (err) {
+      console.error('Failed to load debts', err);
+      set({ debts: [], isLoading: false });
+    }
+  },
+
+  loadLogs: async (tenantId) => {
+    try {
+      const logs = await debtRepo.getLogs(tenantId);
+      set({ logs });
+    } catch (err) {
+      console.error('Failed to load debt logs', err);
+      set({ logs: [] });
+    }
+  },
+
+  addDebt: async (tenantId, customerId, customerName, amountYer, notes, username) => {
+    const { debts } = get();
+    const existing = debts.find(d => d.customer_id === customerId);
+
+    if (existing) {
+      const newAmount = existing.amount + amountYer;
+      const updated: Debt = { ...existing, amount: newAmount, status: newAmount > 0 ? 'pending' : 'paid' };
+      await debtRepo.update(updated);
+      await debtRepo.addLog({
+        tenant_id: tenantId,
+        debt_id: existing.id,
+        action: 'add',
+        amount: amountYer,
+        performed_by: username,
+        created_at: new Date().toISOString(),
       });
-    } catch {
-      set({ debts: [], logs: [] });
-    }
-  },
-
-  addDebt: (tenantId, customerName, amountYer, notes, username, phone) => {
-    const { debts, logs } = get();
-    const normalizedName = customerName.trim();
-    if (!normalizedName) return;
-
-    // Find or create customer
-    let debtItem = debts.find(d => d.customerName.toLowerCase() === normalizedName.toLowerCase());
-    let isNew = false;
-    let oldAmount = 0;
-
-    if (!debtItem) {
-      isNew = true;
-      debtItem = {
-        id: 'debt_' + (crypto.randomUUID ? crypto.randomUUID().replace(/-/g, '').slice(0, 8) : Date.now().toString()),
-        tenantId,
-        customerName: normalizedName,
-        amountYer: 0,
-        updatedAt: new Date().toISOString(),
-        phone
-      };
+      set({ debts: debts.map(d => d.id === existing.id ? updated : d) });
     } else {
-      oldAmount = debtItem.amountYer;
-      if (phone) {
-        debtItem.phone = phone;
-      }
-    }
-
-    const newAmount = oldAmount + amountYer;
-    const updatedDebtItem = {
-      ...debtItem,
-      amountYer: newAmount,
-      updatedAt: new Date().toISOString()
-    };
-
-    const newLog: DebtAuditLog = {
-      id: 'log_' + (crypto.randomUUID ? crypto.randomUUID().replace(/-/g, '').slice(0, 8) : Date.now().toString()),
-      tenantId,
-      debtId: updatedDebtItem.id,
-      customerName: normalizedName,
-      type: 'add',
-      amountYer,
-      balanceAfterYer: newAmount,
-      notes: notes || 'إضافة مديونية جديدة',
-      createdBy: username,
-      createdAt: new Date().toISOString()
-    };
-
-    const updatedDebts = isNew 
-      ? [...debts, updatedDebtItem] 
-      : debts.map(d => d.id === updatedDebtItem.id ? updatedDebtItem : d);
-    const updatedLogs = [newLog, ...logs];
-
-    localStorage.setItem(`grocery_debts_${tenantId}`, JSON.stringify(updatedDebts));
-    localStorage.setItem(`grocery_debt_logs_${tenantId}`, JSON.stringify(updatedLogs));
-
-    set({ debts: updatedDebts, logs: updatedLogs });
-  },
-
-  reduceDebt: (tenantId, customerName, amountYer, notes, username) => {
-    const { debts, logs } = get();
-    const normalizedName = customerName.trim();
-    if (!normalizedName) return;
-
-    let debtItem = debts.find(d => d.customerName.toLowerCase() === normalizedName.toLowerCase());
-    if (!debtItem) return;
-
-    const oldAmount = debtItem.amountYer;
-    const newAmount = Math.max(0, oldAmount - amountYer);
-
-    const updatedDebtItem = {
-      ...debtItem,
-      amountYer: newAmount,
-      updatedAt: new Date().toISOString()
-    };
-
-    const newLog: DebtAuditLog = {
-      id: 'log_' + (crypto.randomUUID ? crypto.randomUUID().replace(/-/g, '').slice(0, 8) : Date.now().toString()),
-      tenantId,
-      debtId: updatedDebtItem.id,
-      customerName: normalizedName,
-      type: 'reduce',
-      amountYer,
-      balanceAfterYer: newAmount,
-      notes: notes || 'تسديد مديونية',
-      createdBy: username,
-      createdAt: new Date().toISOString()
-    };
-
-    const updatedDebts = debts.map(d => d.id === updatedDebtItem.id ? updatedDebtItem : d);
-    const updatedLogs = [newLog, ...logs];
-
-    localStorage.setItem(`grocery_debts_${tenantId}`, JSON.stringify(updatedDebts));
-    localStorage.setItem(`grocery_debt_logs_${tenantId}`, JSON.stringify(updatedLogs));
-
-    set({ debts: updatedDebts, logs: updatedLogs });
-  },
-
-  setDebt: (tenantId, customerName, amountYer, notes, username, phone) => {
-    const { debts, logs } = get();
-    const normalizedName = customerName.trim();
-    if (!normalizedName) return;
-
-    let debtItem = debts.find(d => d.customerName.toLowerCase() === normalizedName.toLowerCase());
-    let isNew = false;
-
-    if (!debtItem) {
-      isNew = true;
-      debtItem = {
-        id: 'debt_' + (crypto.randomUUID ? crypto.randomUUID().replace(/-/g, '').slice(0, 8) : Date.now().toString()),
-        tenantId,
-        customerName: normalizedName,
-        amountYer: 0,
-        updatedAt: new Date().toISOString(),
-        phone
+      const newDebt: Debt = {
+        id: 'debt_' + crypto.randomUUID().replace(/-/g, '').slice(0, 8),
+        tenant_id: tenantId,
+        customer_id: customerId,
+        amount: amountYer,
+        currency: 'YER',
+        description: notes || 'مديونية جديدة',
+        status: amountYer > 0 ? 'pending' : 'paid',
+        created_by: username,
+        created_at: new Date().toISOString(),
+        customer_name: customerName,
       };
-    } else {
-      if (phone) {
-        debtItem.phone = phone;
-      }
+      await debtRepo.create(newDebt);
+      await debtRepo.addLog({
+        tenant_id: tenantId,
+        debt_id: newDebt.id,
+        action: 'add',
+        amount: amountYer,
+        performed_by: username,
+        created_at: new Date().toISOString(),
+      });
+      set({ debts: [...debts, newDebt] });
     }
+  },
 
-    const updatedDebtItem = {
-      ...debtItem,
-      amountYer,
-      updatedAt: new Date().toISOString()
-    };
+  reduceDebt: async (tenantId, customerId, amountYer, notes, username) => {
+    const { debts } = get();
+    const existing = debts.find(d => d.customer_id === customerId);
+    if (!existing) return;
 
-    const newLog: DebtAuditLog = {
-      id: 'log_' + (crypto.randomUUID ? crypto.randomUUID().replace(/-/g, '').slice(0, 8) : Date.now().toString()),
-      tenantId,
-      debtId: updatedDebtItem.id,
-      customerName: normalizedName,
-      type: 'set',
-      amountYer,
-      balanceAfterYer: amountYer,
-      notes: notes || 'تعديل قيمة المديونية',
-      createdBy: username,
-      createdAt: new Date().toISOString()
-    };
+    const newAmount = Math.max(existing.amount - amountYer, 0);
+    const updated: Debt = { ...existing, amount: newAmount, status: newAmount === 0 ? 'paid' : 'partial' };
+    await debtRepo.update(updated);
+    await debtRepo.addLog({
+      tenant_id: tenantId,
+      debt_id: existing.id,
+      action: 'reduce',
+      amount: amountYer,
+      performed_by: username,
+      created_at: new Date().toISOString(),
+    });
+    set({ debts: debts.map(d => d.id === existing.id ? updated : d) });
+  },
 
-    const updatedDebts = isNew 
-      ? [...debts, updatedDebtItem] 
-      : debts.map(d => d.id === updatedDebtItem.id ? updatedDebtItem : d);
-    const updatedLogs = [newLog, ...logs];
+  setDebt: async (tenantId, customerId, amountYer, notes, username) => {
+    const { debts } = get();
+    const existing = debts.find(d => d.customer_id === customerId);
 
-    localStorage.setItem(`grocery_debts_${tenantId}`, JSON.stringify(updatedDebts));
-    localStorage.setItem(`grocery_debt_logs_${tenantId}`, JSON.stringify(updatedLogs));
-
-    set({ debts: updatedDebts, logs: updatedLogs });
-  }
+    if (existing) {
+      const updated: Debt = { ...existing, amount: amountYer, status: amountYer === 0 ? 'paid' : 'pending' };
+      await debtRepo.update(updated);
+      await debtRepo.addLog({
+        tenant_id: tenantId,
+        debt_id: existing.id,
+        action: 'set',
+        amount: amountYer,
+        performed_by: username,
+        created_at: new Date().toISOString(),
+      });
+      set({ debts: debts.map(d => d.id === existing.id ? updated : d) });
+    }
+  },
 }));

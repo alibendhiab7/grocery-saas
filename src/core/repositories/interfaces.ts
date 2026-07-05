@@ -176,6 +176,29 @@ export interface FinancialCost {
   created_at: string;
 }
 
+export interface Debt {
+  id: string;
+  tenant_id: string;
+  customer_id: string;
+  amount: number;
+  currency: string;
+  description?: string;
+  status: 'pending' | 'partial' | 'paid';
+  created_by: string;
+  created_at: string;
+  customer_name?: string;
+}
+
+export interface DebtLog {
+  id: string;
+  tenant_id: string;
+  debt_id: string;
+  action: string;
+  amount: number;
+  performed_by: string;
+  created_at: string;
+}
+
 // --- Repository Interfaces ---
 
 export interface ITenantRepository {
@@ -285,6 +308,16 @@ export interface IFinancialCostRepository {
   update(cost: FinancialCost): Promise<void>;
   delete(id: string, tenantId: string): Promise<void>;
   getTotal(tenantId: string, category?: string): Promise<number>;
+}
+
+export interface IDebtRepository {
+  getAll(tenantId: string): Promise<Debt[]>;
+  getByCustomer(customerId: string, tenantId: string): Promise<Debt | null>;
+  create(debt: Debt): Promise<void>;
+  update(debt: Debt): Promise<void>;
+  delete(id: string, tenantId: string): Promise<void>;
+  addLog(log: Omit<DebtLog, 'id'>): Promise<void>;
+  getLogs(debtId: string): Promise<DebtLog[]>;
 }
 
 export interface ITenantPaymentRepository {

@@ -122,9 +122,15 @@ export const api = {
 
   debts: {
     getAll: (tenantId: string) => request<any[]>(`/debts${qs({ tenant_id: tenantId })}`),
+    getByCustomer: (customerId: string, tenantId: string) => request<any | null>(`/debts${qs({ customer_id: customerId, tenant_id: tenantId })}`),
     create: (d: any) => request(`/debts${qs({ tenant_id: d.tenant_id })}`, { method: 'POST', body: JSON.stringify(d) }),
     update: (d: any) => request(`/debts${qs({ tenant_id: d.tenant_id })}`, { method: 'PUT', body: JSON.stringify(d) }),
     remove: (id: string, tenantId: string) => request(`/debts${qs({ id, tenant_id: tenantId })}`, { method: 'DELETE' }),
+  },
+
+  debtLogs: {
+    getAll: (tenantId: string, debtId?: string) => request<any[]>(`/debt-logs${qs({ tenant_id: tenantId, debt_id: debtId })}`),
+    create: (l: any) => request(`/debt-logs${qs({ tenant_id: l.tenant_id })}`, { method: 'POST', body: JSON.stringify(l) }),
   },
 
   promotions: {

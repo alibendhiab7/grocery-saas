@@ -15,4 +15,5 @@ export {
   returnRepo,
   costRepo,
   paymentRepo,
+  debtRepo,
 } from './turso';

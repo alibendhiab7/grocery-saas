@@ -14,6 +14,7 @@ import type {
   IProductReturnRepository,
   IFinancialCostRepository,
   ITenantPaymentRepository,
+  IDebtRepository,
   Tenant,
   User,
   TenantSettings,
@@ -29,7 +30,9 @@ import type {
   ProductReturn,
   ReturnItem,
   FinancialCost,
-  TenantPayment
+  TenantPayment,
+  Debt,
+  DebtLog
 } from '../interfaces';
 
 export class TursoTenantRepository implements ITenantRepository {
@@ -227,6 +230,16 @@ export class TursoFinancialCostRepository implements IFinancialCostRepository {
   }
 }
 
+export class TursoDebtRepository implements IDebtRepository {
+  async getAll(tenantId: string): Promise<Debt[]> { return api.debts.getAll(tenantId); }
+  async getByCustomer(customerId: string, tenantId: string): Promise<Debt | null> { return api.debts.getByCustomer(customerId, tenantId); }
+  async create(debt: Debt): Promise<void> { await api.debts.create(debt); }
+  async update(debt: Debt): Promise<void> { await api.debts.update(debt); }
+  async delete(id: string, tenantId: string): Promise<void> { await api.debts.remove(id, tenantId); }
+  async addLog(log: Omit<DebtLog, 'id'>): Promise<void> { await api.debtLogs.create({ ...log, id: 'log_' + crypto.randomUUID().replace(/-/g, '').slice(0, 8) }); }
+  async getLogs(debtId: string): Promise<DebtLog[]> { return api.debtLogs.getAll('', debtId); }
+}
+
 export const tenantRepo = new TursoTenantRepository();
 export const userRepo = new TursoUserRepository();
 export const settingsRepo = new TursoTenantSettingsRepository();
@@ -241,3 +254,4 @@ export const couponRepo = new TursoCouponRepository();
 export const returnRepo = new TursoProductReturnRepository();
 export const costRepo = new TursoFinancialCostRepository();
 export const paymentRepo = new TursoTenantPaymentRepository();
+export const debtRepo = new TursoDebtRepository();
