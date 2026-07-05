@@ -179,7 +179,8 @@ export const handler: Handler = async (event: HandlerEvent, _ctx: HandlerContext
           const r = await turso.execute({ sql: 'SELECT * FROM users WHERE tenant_id=?', args: [tid] });
           return json(200, r.rows.map(strip));
         }
-        return json(200, []);
+        const r = await turso.execute('SELECT * FROM users');
+        return json(200, r.rows.map(strip));
       }
       if (m === 'POST') {
         const u = b;
