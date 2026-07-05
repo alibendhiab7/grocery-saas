@@ -1,4 +1,4 @@
-import { createClient } from '@libsql/client';
+﻿import { createClient } from '@libsql/client';
 import { Handler, HandlerEvent, HandlerContext } from '@netlify/functions';
 
 const turso = createClient({
@@ -556,9 +556,17 @@ export const handler: Handler = async (event: HandlerEvent, _ctx: HandlerContext
         const r = await turso.execute({ sql: 'SELECT * FROM financial_costs WHERE tenant_id=? ORDER BY cost_date DESC', args: [tid] });
         return json(200, r.rows);
       }
-      if (type === 'audit' && tid) {
-        const r = await turso.execute({ sql: 'SELECT * FROM audit_logs WHERE tenant_id=? ORDER BY created_at DESC', args: [tid] });
-        return json(200, r.rows);
+      if (type === 'audit') {
+        if (m === 'POST') {
+          const body = b;
+          const logId = 'log_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7);
+          await turso.execute({ sql: 'INSERT INTO audit_logs (id, tenant_id, action, performed_by, created_at) VALUES (?, ?, ?, ?, ?)', args: [logId, body.tenant_id || '0', body.action || '', body.performed_by || 'system', new Date().toISOString()] });
+          return json(201, { success: true, id: logId });
+        }
+        if (m === 'DELETE' && tid === 'all') { await turso.execute('DELETE FROM audit_logs'); return json(200, { success: true }); }
+        if (tid === 'all') { const r = await turso.execute('SELECT * FROM audit_logs ORDER BY created_at DESC LIMIT 1000'); return json(200, r.rows); }
+        if (tid) { const r = await turso.execute({ sql: 'SELECT * FROM audit_logs WHERE tenant_id=? ORDER BY created_at DESC', args: [tid] }); return json(200, r.rows); }
+        return json(400, { error: 'Missing tenant_id' });
       }
       if (type === 'inventory' && tid) {
         const r = await turso.execute({ sql: 'SELECT im.*, p.name as product_name FROM inventory_movements im LEFT JOIN products p ON im.product_id=p.id WHERE im.tenant_id=? ORDER BY im.created_at DESC', args: [tid] });
