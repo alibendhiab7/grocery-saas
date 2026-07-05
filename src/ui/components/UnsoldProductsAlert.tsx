@@ -15,12 +15,12 @@ const UnsoldProductsAlert: React.FC = () => {
   const checkUnsoldProducts = async () => {
     if (!tenant) return;
     const products = await productRepo.getAll(tenant.id);
-    const sales = await salesRepo.getAll(tenant.id);
+    const sales = await salesRepo.getAll(tenant.id, true);
 
     const productLastSold = new Map<string, string>();
 
     for (const sale of sales) {
-      const items = await salesRepo.getItems(sale.id);
+      const items = sale.items || [];
       for (const item of items) {
         const existing = productLastSold.get(item.product_id);
         if (!existing || new Date(sale.created_at) > new Date(existing)) {

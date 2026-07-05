@@ -4,6 +4,15 @@ import { useAuthStore } from '../../store/authStore';
 import { useInventoryStore } from '../../store/inventoryStore';
 import { useToastStore } from '../../store/toastStore';
 import { usePromotionStore } from '../../store/promotionStore';
+import { strings } from '../../i18n';
+import { SortableHeader, useSortableData } from '../components/SortableTable';
+import { movementRepo } from '../../core/repositories';
+import type { InventoryMovement } from '../../core/repositories/interfaces';
+import { 
+  Download, Upload, Plus, Search, Filter, Zap, 
+  ArrowUpDown, Edit2, Trash2, AlertCircle, History, 
+  ArrowDownLeft, ArrowUpRight 
+} from 'lucide-react';
 
 const InventoryTab: React.FC = () => {
   const { tenant, user, hasPermission } = useAuthStore();
@@ -658,7 +667,7 @@ const InventoryTab: React.FC = () => {
               {historyData.map(m => (
                 <div key={m.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.65rem', backgroundColor: 'var(--background)', borderRadius: '6px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                    <div style={{ padding: '0.3rem', borderRadius: '50%', backgroundColor: m.type === 'in' ? 'hsl(142, 69%, 92%)' : 'hsl(0, 84%, 93%)', color: m.type === 'in' ? 'var(--success)' : 'var(--danger)' }}>
+                    <div style={{ padding: '0.3rem', borderRadius: '50%', backgroundColor: m.type === 'in' ? 'var(--success-bg)' : 'var(--danger-bg)', color: m.type === 'in' ? 'var(--success)' : 'var(--danger)' }}>
                       {m.type === 'in' ? <ArrowDownLeft size={14} /> : <ArrowUpRight size={14} />}
                     </div>
                     <div>

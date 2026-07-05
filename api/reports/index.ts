@@ -54,9 +54,19 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(200).json(r.rows);
     }
 
-    if (type === 'audit' && tenant_id) {
-      const r = await turso.execute({ sql: 'SELECT * FROM audit_logs WHERE tenant_id = ? ORDER BY created_at DESC', args: [tenant_id as string] });
-      return res.status(200).json(r.rows);
+    if (type === 'audit') {
+      if (req.method === 'DELETE' && tenant_id === 'all') {
+        await turso.execute('DELETE FROM audit_logs');
+        return res.status(200).json({ success: true });
+      }
+      if (tenant_id === 'all') {
+        const r = await turso.execute('SELECT * FROM audit_logs ORDER BY created_at DESC LIMIT 1000');
+        return res.status(200).json(r.rows);
+      }
+      if (tenant_id) {
+        const r = await turso.execute({ sql: 'SELECT * FROM audit_logs WHERE tenant_id = ? ORDER BY created_at DESC', args: [tenant_id as string] });
+        return res.status(200).json(r.rows);
+      }
     }
 
     if (type === 'inventory' && tenant_id) {

@@ -42,6 +42,37 @@ export class TursoTenantRepository implements ITenantRepository {
   async create(tenant: Tenant): Promise<void> { await api.tenants.create(tenant); }
   async update(tenant: Tenant): Promise<void> { await api.tenants.update(tenant); }
   async delete(id: string): Promise<void> { await api.tenants.remove(id); }
+
+  // ── SysAdmin helpers ──
+  async createAdminUser(user: Omit<User, 'status' | 'permissions'>): Promise<void> {
+    await api.users.create(user);
+  }
+
+  async updateSubscription(id: string, expiresAt: string, plan: string, maxUsers: number): Promise<void> {
+    const tenant = await this.getById(id);
+    if (!tenant) return;
+    await api.tenants.update({ ...tenant, subscription_expires_at: expiresAt, license_plan: plan, max_users: maxUsers, status: 'active' });
+  }
+
+  async logPayment(payment: TenantPayment): Promise<void> {
+    await api.tenants.createPayment(payment);
+  }
+
+  async updateDetails(id: string, details: { max_users?: number; contact_phone?: string | null; logo_url?: string | null }): Promise<void> {
+    const tenant = await this.getById(id);
+    if (!tenant) return;
+    await api.tenants.update({ ...tenant, ...details });
+  }
+
+  async updateStatus(id: string, status: 'active' | 'suspended', reason?: string | null): Promise<void> {
+    const tenant = await this.getById(id);
+    if (!tenant) return;
+    await api.tenants.update({ ...tenant, status, suspended_reason: reason ?? null });
+  }
+
+  async deleteCascade(id: string): Promise<void> {
+    await api.tenants.remove(id);
+  }
 }
 
 export class TursoTenantPaymentRepository implements ITenantPaymentRepository {
@@ -115,14 +146,14 @@ export class TursoInventoryMovementRepository implements IInventoryMovementRepos
 }
 
 export class TursoSalesRepository implements ISalesRepository {
-  async getAll(tenantId: string): Promise<Sale[]> { return api.sales.getAll(tenantId); }
+  async getAll(tenantId: string, includeItems?: boolean): Promise<Sale[]> { return api.sales.getAll(tenantId, includeItems); }
   async getById(id: string, tenantId: string): Promise<Sale | null> { return api.sales.getById(id, tenantId); }
   async getItems(saleId: string): Promise<SaleItem[]> {
     const sale = await api.sales.getById(saleId, '0');
     return sale?.items || [];
   }
-  async getByDateRange(tenantId: string, from: string, to: string): Promise<Sale[]> {
-    return api.sales.getByDateRange(tenantId, from, to);
+  async getByDateRange(tenantId: string, from: string, to: string, includeItems?: boolean): Promise<Sale[]> {
+    return api.sales.getByDateRange(tenantId, from, to, includeItems);
   }
   async getByCustomer(customerId: string, tenantId: string): Promise<Sale[]> {
     const all = await api.sales.getAll(tenantId);
@@ -149,8 +180,12 @@ export class TursoAuditLogRepository implements IAuditLogRepository {
     return all.filter(l => l.created_at >= from && l.created_at <= to);
   }
   async create(log: Omit<AuditLog, 'id' | 'created_at'>): Promise<void> {
-    await api.notifications.create({ ...log, title: log.action, message: '', type: 'info', is_read: false });
+    await api.reports.createAuditLog(log);
   }
+
+  // ── SysAdmin helpers ──
+  async getAllGlobal(): Promise<AuditLog[]> { return api.reports.audit('all'); }
+  async clearAllGlobal(): Promise<void> { await api.reports.clearAuditLogs(); }
 }
 
 export class TursoCustomerRepository implements ICustomerRepository {

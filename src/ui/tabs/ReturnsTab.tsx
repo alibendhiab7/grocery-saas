@@ -164,7 +164,7 @@ const ReturnsTab: React.FC = () => {
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginBottom: '1.25rem' }}>
               {returnItems.map((item, idx) => (
-                <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.65rem', backgroundColor: item.qty > 0 ? 'hsl(142, 69%, 95%)' : 'var(--surface-hover)', borderRadius: '6px' }}>
+                <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.65rem', backgroundColor: item.qty > 0 ? 'var(--success-bg)' : 'var(--surface-hover)', borderRadius: '6px' }}>
                   <div style={{ flex: 1 }}>
                     <p style={{ fontWeight: '600', fontSize: '0.85rem' }}>{item.name}</p>
                     <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>السعر: {item.price} ر.س</span>

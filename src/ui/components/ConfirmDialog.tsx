@@ -15,10 +15,10 @@ interface ConfirmDialogProps {
 }
 
 const typeConfig: Record<ConfirmType, { icon: React.FC<any>; bgColor: string; iconColor: string; btnClass: string }> = {
-  danger: { icon: XCircle, bgColor: 'hsl(0, 84%, 95%)', iconColor: 'var(--danger)', btnClass: 'btn-danger' },
-  warning: { icon: AlertTriangle, bgColor: 'hsl(38, 92%, 92%)', iconColor: 'var(--warning)', btnClass: 'btn-primary' },
-  info: { icon: Info, bgColor: 'hsl(210, 100%, 95%)', iconColor: 'var(--primary)', btnClass: 'btn-primary' },
-  success: { icon: CheckCircle, bgColor: 'hsl(142, 69%, 92%)', iconColor: 'var(--success)', btnClass: 'btn-primary' },
+  danger: { icon: XCircle, bgColor: 'var(--danger-bg)', iconColor: 'var(--danger)', btnClass: 'btn-danger' },
+  warning: { icon: AlertTriangle, bgColor: 'var(--warning-bg)', iconColor: 'var(--warning)', btnClass: 'btn-primary' },
+  info: { icon: Info, bgColor: 'var(--info-bg)', iconColor: 'var(--primary)', btnClass: 'btn-primary' },
+  success: { icon: CheckCircle, bgColor: 'var(--success-bg)', iconColor: 'var(--success)', btnClass: 'btn-primary' },
 };
 
 const ConfirmDialog: React.FC<ConfirmDialogProps> = ({

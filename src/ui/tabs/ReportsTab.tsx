@@ -84,7 +84,7 @@ const ReportsTab: React.FC = () => {
     if (!tenant) return;
 
     // 1. Fetch raw data from database
-    const salesHistory = await salesRepo.getAll(tenant.id);
+    const salesHistory = await salesRepo.getAll(tenant.id, true);
     const products = await productRepo.getAll(tenant.id);
     const prodMap = new Map(products.map(p => [p.id, p]));
 
@@ -117,7 +117,7 @@ const ReportsTab: React.FC = () => {
     const productSalesMap = new Map<string, { name: string; qty: number; revenue: number; cost: number }>();
 
     for (const s of filteredSalesList) {
-      const items = await salesRepo.getItems(s.id);
+      const items = s.items || [];
       let saleMatchesFilters = false;
       let saleRevenueContribution = 0;
 

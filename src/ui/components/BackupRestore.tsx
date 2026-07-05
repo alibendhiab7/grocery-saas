@@ -98,7 +98,7 @@ const BackupRestore: React.FC = () => {
       {/* Backup Card */}
       <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-          <div style={{ padding: '0.65rem', backgroundColor: 'hsl(142, 69%, 92%)', borderRadius: '10px' }}>
+          <div style={{ padding: '0.65rem', backgroundColor: 'var(--success-bg)', borderRadius: '10px' }}>
             <Download size={22} style={{ color: 'var(--success)' }} />
           </div>
           <div>
@@ -123,7 +123,7 @@ const BackupRestore: React.FC = () => {
       {/* Restore Card */}
       <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-          <div style={{ padding: '0.65rem', backgroundColor: 'hsl(0, 84%, 95%)', borderRadius: '10px' }}>
+          <div style={{ padding: '0.65rem', backgroundColor: 'var(--danger-bg)', borderRadius: '10px' }}>
             <Upload size={22} style={{ color: 'var(--danger)' }} />
           </div>
           <div>
@@ -131,7 +131,7 @@ const BackupRestore: React.FC = () => {
             <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>استيراد من نسخة احتياطية سابقة</p>
           </div>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.65rem', backgroundColor: 'hsl(38, 92%, 92%)', borderRadius: '6px', fontSize: '0.8rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.65rem', backgroundColor: 'var(--warning-bg)', borderRadius: '6px', fontSize: '0.8rem' }}>
           <AlertTriangle size={16} style={{ color: 'var(--warning)', flexShrink: 0 }} />
           <span style={{ color: 'var(--text-dark)' }}>تحذير: سيتم حذف جميع البيانات الحالية واستبدالها بالبيانات من الملف!</span>
         </div>

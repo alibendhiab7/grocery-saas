@@ -3,10 +3,10 @@ import { useToastStore } from '../../store/toastStore';
 import { CheckCircle, AlertTriangle, XCircle, Info, X } from 'lucide-react';
 
 const toastConfig = {
-  success: { icon: CheckCircle, bgColor: 'hsl(142, 69%, 92%)', borderColor: 'var(--success)', color: 'var(--success)' },
-  error: { icon: XCircle, bgColor: 'hsl(0, 84%, 95%)', borderColor: 'var(--danger)', color: 'var(--danger)' },
-  warning: { icon: AlertTriangle, bgColor: 'hsl(38, 92%, 92%)', borderColor: 'var(--warning)', color: 'var(--warning)' },
-  info: { icon: Info, bgColor: 'hsl(210, 100%, 95%)', borderColor: 'var(--primary)', color: 'var(--primary)' },
+  success: { icon: CheckCircle, bgColor: 'var(--success-bg)', borderColor: 'var(--success)', color: 'var(--success)' },
+  error: { icon: XCircle, bgColor: 'var(--danger-bg)', borderColor: 'var(--danger)', color: 'var(--danger)' },
+  warning: { icon: AlertTriangle, bgColor: 'var(--warning-bg)', borderColor: 'var(--warning)', color: 'var(--warning)' },
+  info: { icon: Info, bgColor: 'var(--info-bg)', borderColor: 'var(--primary)', color: 'var(--primary)' },
 };
 
 const ToastContainer: React.FC = () => {

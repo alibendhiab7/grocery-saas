@@ -27,7 +27,7 @@ export async function seed() {
   const now = new Date();
 
   await turso.execute({ sql: 'INSERT INTO tenants (id, client_code, store_name, status, subscription_expires_at, license_plan, max_users) VALUES (?, ?, ?, ?, ?, ?, ?)', args: ['0', 'SYS', 'دكّان | Dukkan', 'active', '2099-12-31T23:59:59.000Z', '7_enterprise', 999] });
-  await turso.execute({ sql: 'INSERT INTO tenants (id, client_code, store_name, status, subscription_expires_at, license_plan, max_users) VALUES (?, ?, ?, ?, ?, ?, ?)', args: ['100', 'mukalla1', 'سوبرماركت المكلا الرئيسي', 'active', '2030-12-31T23:59:59.000Z', '7_enterprise', 10] });
+  await turso.execute({ sql: 'INSERT INTO tenants (id, client_code, store_name, status, subscription_expires_at, license_plan, max_users) VALUES (?, ?, ?, ?, ?, ?, ?)', args: ['100', 'demo', 'سوبرماركت المكلا الرئيسي', 'active', '2030-12-31T23:59:59.000Z', '7_enterprise', 10] });
   await turso.execute({ sql: 'INSERT INTO tenants (id, client_code, store_name, status, subscription_expires_at, license_plan, max_users) VALUES (?, ?, ?, ?, ?, ?, ?)', args: ['200', 'mukalla2', 'بقالة الدهمة للتموين', 'active', '2029-06-30T23:59:59.000Z', '6_gold', 5] });
   await turso.execute({ sql: 'INSERT INTO tenants (id, client_code, store_name, status, subscription_expires_at, license_plan, max_users) VALUES (?, ?, ?, ?, ?, ?, ?)', args: ['300', 'mukalla3', 'محلات الميناء التجارية', 'active', '2028-12-31T23:59:59.000Z', '5_silver', 3] });
 
@@ -43,11 +43,13 @@ export async function seed() {
   const nabilHash = hashPassword('nabil123');
   const fatimaHash = hashPassword('fatima123');
   const hassanHash = hashPassword('hassan123');
+  const demoHash = hashPassword('password123');
 
   await turso.execute({ sql: 'INSERT INTO users (id, tenant_id, username, password_hash, role) VALUES (?, ?, ?, ?, ?)', args: ['u1', '0', 'sysadmin', sysHash, 'sysadmin'] });
   await turso.execute({ sql: 'INSERT INTO users (id, tenant_id, username, password_hash, role) VALUES (?, ?, ?, ?, ?)', args: ['u2', '100', 'admin', adminHash, 'admin'] });
   await turso.execute({ sql: 'INSERT INTO users (id, tenant_id, username, password_hash, role) VALUES (?, ?, ?, ?, ?)', args: ['u3', '100', 'salim', salimHash, 'employee'] });
   await turso.execute({ sql: 'INSERT INTO users (id, tenant_id, username, password_hash, role) VALUES (?, ?, ?, ?, ?)', args: ['u4', '100', 'omar', omarHash, 'employee'] });
+  await turso.execute({ sql: 'INSERT INTO users (id, tenant_id, username, password_hash, role) VALUES (?, ?, ?, ?, ?)', args: ['u_demo', '100', 'example@gmail.com', demoHash, 'admin'] });
   await turso.execute({ sql: 'INSERT INTO users (id, tenant_id, username, password_hash, role) VALUES (?, ?, ?, ?, ?)', args: ['u5', '200', 'admin', adminHash, 'admin'] });
   await turso.execute({ sql: 'INSERT INTO users (id, tenant_id, username, password_hash, role) VALUES (?, ?, ?, ?, ?)', args: ['u6', '200', 'ali', aliHash, 'employee'] });
   await turso.execute({ sql: 'INSERT INTO users (id, tenant_id, username, password_hash, role) VALUES (?, ?, ?, ?, ?)', args: ['u7', '300', 'admin', adminHash, 'admin'] });

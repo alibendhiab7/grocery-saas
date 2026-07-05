@@ -579,7 +579,7 @@ const SalesTab: React.FC = () => {
       {/* Receipt Modal */}
       {showReceiptModal && lastPrintedInvoice && (
         <div className="modal-backdrop" onClick={() => setShowReceiptModal(false)}>
-          <div className="card" style={{ width: '380px', maxHeight: '80vh', overflow: 'auto', padding: '1.5rem' }} onClick={e => e.stopPropagation()}>
+          <div className="card" style={{ width: '100%', maxWidth: '380px', maxHeight: '80vh', overflow: 'auto', padding: '1.5rem' }} onClick={e => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
               <h3 style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                 <CheckCircle2 size={20} style={{ color: 'var(--success)' }} />
@@ -627,7 +627,7 @@ const SalesTab: React.FC = () => {
       {/* Discount Modal */}
       {showDiscountModal && (
         <div className="modal-backdrop" onClick={() => setShowDiscountModal(false)}>
-          <div className="card" style={{ width: '360px', padding: '1.5rem' }} onClick={e => e.stopPropagation()}>
+          <div className="card" style={{ width: '100%', maxWidth: '360px', padding: '1.5rem' }} onClick={e => e.stopPropagation()}>
             <h3 style={{ marginBottom: '1rem' }}>تطبيق خصم</h3>
             <div className="input-group">
               <label className="input-label">نوع الخصم</label>
@@ -651,7 +651,7 @@ const SalesTab: React.FC = () => {
       {/* Customer Search Modal */}
       {showCustomerSearch && (
         <div className="modal-backdrop" onClick={() => setShowCustomerSearch(false)}>
-          <div className="card" style={{ width: '400px', maxHeight: '70vh', overflow: 'auto', padding: '1.5rem' }} onClick={e => e.stopPropagation()}>
+          <div className="card" style={{ width: '100%', maxWidth: '400px', maxHeight: '70vh', overflow: 'auto', padding: '1.5rem' }} onClick={e => e.stopPropagation()}>
             <h3 style={{ marginBottom: '1rem' }}>اختيار عميل</h3>
             <input type="text" className="input-field" placeholder="بحث بالاسم أو رقم الهاتف..." value={customerSearchQuery} onChange={e => setCustomerSearchQuery(e.target.value)} style={{ width: '100%', marginBottom: '1rem' }} />
             {filteredCustomers.slice(0, 20).map(c => (
@@ -667,7 +667,7 @@ const SalesTab: React.FC = () => {
       {/* Held Carts Modal */}
       {showHeldCarts && (
         <div className="modal-backdrop" onClick={() => setShowHeldCarts(false)}>
-          <div className="card" style={{ width: '400px', maxHeight: '70vh', overflow: 'auto', padding: '1.5rem' }} onClick={e => e.stopPropagation()}>
+          <div className="card" style={{ width: '100%', maxWidth: '400px', maxHeight: '70vh', overflow: 'auto', padding: '1.5rem' }} onClick={e => e.stopPropagation()}>
             <h3 style={{ marginBottom: '1rem' }}>السلات المحفوظة</h3>
             {heldCarts.length === 0 ? (
               <div style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-muted)' }}>لا توجد سلات محفوظة</div>
@@ -690,7 +690,7 @@ const SalesTab: React.FC = () => {
       {/* Void Sale Modal */}
       {showVoidModal && (
         <div className="modal-backdrop" onClick={() => setShowVoidModal(false)}>
-          <div className="card" style={{ width: '500px', maxHeight: '80vh', overflow: 'auto', padding: '1.5rem' }} onClick={e => e.stopPropagation()}>
+          <div className="card" style={{ width: '100%', maxWidth: '500px', maxHeight: '80vh', overflow: 'auto', padding: '1.5rem' }} onClick={e => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
               <h3>إلغاء فاتورة</h3>
               <button onClick={() => setShowVoidModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><X size={20} /></button>

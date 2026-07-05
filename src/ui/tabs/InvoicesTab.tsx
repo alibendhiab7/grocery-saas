@@ -160,7 +160,7 @@ const InvoicesTab: React.FC = () => {
         </div>
 
         <div className="card" style={{ padding: '1rem', display: 'flex', alignItems: 'center', gap: '1rem' }}>
-          <div style={{ background: 'hsl(142, 65%, 90%)', color: 'var(--success)', padding: '0.65rem', borderRadius: '8px' }}>
+          <div style={{ background: 'var(--success-bg)', color: 'var(--success)', padding: '0.65rem', borderRadius: '8px' }}>
             <DollarSign size={20} />
           </div>
           <div>
@@ -175,7 +175,7 @@ const InvoicesTab: React.FC = () => {
         </div>
 
         <div className="card" style={{ padding: '1rem', display: 'flex', alignItems: 'center', gap: '1rem' }}>
-          <div style={{ background: 'hsl(36, 100%, 93%)', color: 'var(--warning)', padding: '0.65rem', borderRadius: '8px' }}>
+          <div style={{ background: 'var(--warning-bg)', color: 'var(--warning)', padding: '0.65rem', borderRadius: '8px' }}>
             <Tag size={20} />
           </div>
           <div>

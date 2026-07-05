@@ -18,8 +18,14 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 5000); // مهلة اتصال 5 ثوانٍ
 
+  let finalPath = path;
+  if (!options || !options.method || options.method.toUpperCase() === 'GET') {
+    const separator = finalPath.includes('?') ? '&' : '?';
+    finalPath = `${finalPath}${separator}_t=${Date.now()}`;
+  }
+
   try {
-    const res = await fetch(`${API_BASE}${path}`, {
+    const res = await fetch(`${API_BASE}${finalPath}`, {
       headers: { 'Content-Type': 'application/json' },
       signal: controller.signal,
       ...options,
@@ -47,6 +53,9 @@ function qs(params: Record<string, string | undefined>): string {
 export const api = {
   system: {
     init: () => request<{ status: string; tables: number }>('/system/init'),
+    getSettings: () => request<Record<string, string>>('/system/settings'),
+    saveSettings: (settings: Record<string, string>) => request('/system/settings', { method: 'POST', body: JSON.stringify(settings) }),
+    changePassword: (body: { currentPassword: string; newPassword: string }) => request('/system/change-password', { method: 'POST', body: JSON.stringify(body) }),
   },
 
   tenants: {
@@ -82,9 +91,9 @@ export const api = {
   },
 
   sales: {
-    getAll: (tenantId: string) => request<any[]>(`/sales${qs({ tenant_id: tenantId })}`),
+    getAll: (tenantId: string, includeItems?: boolean) => request<any[]>(`/sales${qs({ tenant_id: tenantId, include_items: includeItems ? 'true' : undefined })}`),
     getById: (id: string, tenantId: string) => request<any | null>(`/sales${qs({ id, tenant_id: tenantId })}`),
-    getByDateRange: (tenantId: string, from: string, to: string) => request<any[]>(`/sales${qs({ tenant_id: tenantId, from, to })}`),
+    getByDateRange: (tenantId: string, from: string, to: string, includeItems?: boolean) => request<any[]>(`/sales${qs({ tenant_id: tenantId, from, to, include_items: includeItems ? 'true' : undefined })}`),
     create: (sale: any, items: any[]) => request(`/sales${qs({ tenant_id: sale.tenant_id })}`, { method: 'POST', body: JSON.stringify({ sale, items }) }),
     remove: (id: string, tenantId: string) => request(`/sales${qs({ id, tenant_id: tenantId })}`, { method: 'DELETE' }),
   },
@@ -165,12 +174,15 @@ export const api = {
   },
 
   reports: {
-    dashboard: (tenantId: string) => request<any>(`/reports${qs({ tenant_id: tenantId, type: 'dashboard' })}`),
+    dashboard: (tenantId: string) => request<any>(`/reports${qs({ tenant_id: tenantId, type: 'dashboard' })}`) ,
     products: (tenantId: string) => request<any[]>(`/reports${qs({ tenant_id: tenantId, type: 'products' })}`),
     sales: (tenantId: string, from?: string, to?: string) => request<any[]>(`/reports${qs({ tenant_id: tenantId, type: 'sales', from, to })}`),
     costs: (tenantId: string, from?: string, to?: string) => request<any[]>(`/reports${qs({ tenant_id: tenantId, type: 'costs', from, to })}`),
     audit: (tenantId: string) => request<any[]>(`/reports${qs({ tenant_id: tenantId, type: 'audit' })}`),
     inventory: (tenantId: string) => request<any[]>(`/reports${qs({ tenant_id: tenantId, type: 'inventory' })}`),
+    createAuditLog: (log: { tenant_id: string; action: string; performed_by: string }) =>
+      request('/reports/audit', { method: 'POST', body: JSON.stringify(log) }),
+    clearAuditLogs: () => request(`/reports${qs({ tenant_id: 'all', type: 'audit' })}`, { method: 'DELETE' }),
   },
   
   platform: {
@@ -179,6 +191,7 @@ export const api = {
       create: (pm: any) => request('/platform/payment-methods', { method: 'POST', body: JSON.stringify(pm) }),
       update: (pm: any) => request('/platform/payment-methods', { method: 'PUT', body: JSON.stringify(pm) }),
       remove: (id: string) => request(`/platform/payment-methods${qs({ id })}`, { method: 'DELETE' }),
+      delete: (id: string) => request(`/platform/payment-methods${qs({ id })}`, { method: 'DELETE' }),
     },
     coupons: {
       getAll: () => request<any[]>('/platform/coupons'),
@@ -186,7 +199,12 @@ export const api = {
       create: (c: any) => request('/platform/coupons', { method: 'POST', body: JSON.stringify(c) }),
       update: (c: any) => request('/platform/coupons', { method: 'PUT', body: JSON.stringify(c) }),
       remove: (id: string) => request(`/platform/coupons${qs({ id })}`, { method: 'DELETE' }),
-    }
+      delete: (id: string) => request(`/platform/coupons${qs({ id })}`, { method: 'DELETE' }),
+    },
+    changeAdminPassword: (body: { currentPassword: string; newPassword: string }) =>
+      request('/system/change-password', { method: 'POST', body: JSON.stringify(body) }),
+    broadcastNotification: (body: { title: string; message: string; type: string }) =>
+      request('/notifications/broadcast', { method: 'POST', body: JSON.stringify(body) }),
   },
 
   support: {
@@ -195,6 +213,8 @@ export const api = {
       create: (t: any) => request('/support/tickets', { method: 'POST', body: JSON.stringify(t) }),
       update: (t: any) => request('/support/tickets', { method: 'PUT', body: JSON.stringify(t) }),
       remove: (id: string) => request(`/support/tickets${qs({ id })}`, { method: 'DELETE' }),
+      reply: (id: string, tenantId: string, status: string, response: string) =>
+        request('/support/tickets', { method: 'PUT', body: JSON.stringify({ id, tenant_id: tenantId, status, response }) }),
     }
   },
 
@@ -211,5 +231,8 @@ export const api = {
     create: (iv: any) => request('/invoices', { method: 'POST', body: JSON.stringify(iv) }),
     update: (iv: any) => request('/invoices', { method: 'PUT', body: JSON.stringify(iv) }),
     remove: (id: string) => request(`/invoices${qs({ id })}`, { method: 'DELETE' }),
+    delete: (id: string) => request(`/invoices${qs({ id })}`, { method: 'DELETE' }),
+    pay: (id: string, paymentMethod: string, notes?: string) =>
+      request('/invoices', { method: 'PUT', body: JSON.stringify({ id, status: 'paid', payment_method: paymentMethod, notes }) }),
   },
 };

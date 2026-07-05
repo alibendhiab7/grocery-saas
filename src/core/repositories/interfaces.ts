@@ -10,6 +10,9 @@ export interface Tenant {
   subscription_expires_at: string;
   license_plan: string;
   max_users?: number;
+  contact_phone?: string | null;
+  logo_url?: string | null;
+  suspended_reason?: string | null;
 }
 
 export interface TenantPayment {
@@ -17,12 +20,14 @@ export interface TenantPayment {
   tenant_id: string;
   amount: number;
   payment_date: string;
-  payment_type: 'initial_setup' | 'renewal' | 'upgrade' | 'downgrade';
+  payment_type: 'initial_setup' | 'renewal' | 'upgrade' | 'downgrade' | 'renew';
   license_plan: string;
   duration_days: number;
   max_users: number;
   notes?: string;
   performed_by: string;
+  payment_method?: string;
+  coupon_code?: string;
 }
 
 export interface User {
@@ -247,10 +252,10 @@ export interface IInventoryMovementRepository {
 }
 
 export interface ISalesRepository {
-  getAll(tenantId: string): Promise<Sale[]>;
+  getAll(tenantId: string, includeItems?: boolean): Promise<Sale[]>;
   getById(id: string, tenantId: string): Promise<Sale | null>;
   getItems(saleId: string): Promise<SaleItem[]>;
-  getByDateRange(tenantId: string, from: string, to: string): Promise<Sale[]>;
+  getByDateRange(tenantId: string, from: string, to: string, includeItems?: boolean): Promise<Sale[]>;
   getByCustomer(customerId: string, tenantId: string): Promise<Sale[]>;
   create(sale: Sale, items: SaleItem[]): Promise<void>;
   voidSale(saleId: string, tenantId: string, username: string): Promise<void>;

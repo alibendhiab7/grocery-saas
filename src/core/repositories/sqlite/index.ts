@@ -279,8 +279,14 @@ export class SqliteInventoryMovementRepository implements IInventoryMovementRepo
 
 // --- Sales Repository Implementation ---
 export class SqliteSalesRepository implements ISalesRepository {
-  async getAll(tenantId: string): Promise<Sale[]> {
-    return db.query<Sale>('SELECT * FROM sales WHERE tenant_id = ? ORDER BY created_at DESC', [tenantId]);
+  async getAll(tenantId: string, includeItems?: boolean): Promise<Sale[]> {
+    const sales = await db.query<Sale>('SELECT * FROM sales WHERE tenant_id = ? ORDER BY created_at DESC', [tenantId]);
+    if (includeItems && sales.length > 0) {
+      for (const sale of sales) {
+        sale.items = await this.getItems(sale.id);
+      }
+    }
+    return sales;
   }
 
   async getById(id: string, tenantId: string): Promise<Sale | null> {
@@ -303,11 +309,17 @@ export class SqliteSalesRepository implements ISalesRepository {
     }));
   }
 
-  async getByDateRange(tenantId: string, from: string, to: string): Promise<Sale[]> {
-    return db.query<Sale>(
+  async getByDateRange(tenantId: string, from: string, to: string, includeItems?: boolean): Promise<Sale[]> {
+    const sales = await db.query<Sale>(
       'SELECT * FROM sales WHERE tenant_id = ? AND created_at >= ? AND created_at <= ? ORDER BY created_at DESC',
       [tenantId, from, to]
     );
+    if (includeItems && sales.length > 0) {
+      for (const sale of sales) {
+        sale.items = await this.getItems(sale.id);
+      }
+    }
+    return sales;
   }
 
   async getByCustomer(customerId: string, tenantId: string): Promise<Sale[]> {

@@ -52,6 +52,8 @@ const EmployeesTab: React.FC = () => {
       performed_by: currentUser!.username,
     });
   };
+
+  const handleAddEmployee = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
     const cleanUser = usernameInput.toLowerCase().trim();
@@ -224,7 +226,7 @@ const EmployeesTab: React.FC = () => {
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                 <div style={{
-                  padding: '0.45rem', backgroundColor: emp.role === 'admin' ? 'hsl(38, 92%, 90%)' : 'var(--primary-lighter)',
+                  padding: '0.45rem', backgroundColor: emp.role === 'admin' ? 'var(--warning-bg)' : 'var(--primary-lighter)',
                   color: emp.role === 'admin' ? 'var(--warning)' : 'var(--primary)', borderRadius: '50%', display: 'flex'
                 }}>
                   <Key size={18} />
@@ -272,7 +274,7 @@ const EmployeesTab: React.FC = () => {
       {/* Password Modal */}
       {showPasswordModal && passwordTarget && (
         <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
-          <div className="card animate-fade-in" style={{ width: '400px', padding: '1.75rem' }}>
+          <div className="card animate-fade-in" style={{ width: '100%', maxWidth: '400px', padding: '1.75rem' }}>
             <h3 style={{ marginBottom: '1.25rem' }}>تغيير كلمة المرور - {passwordTarget.username}</h3>
             {passwordTarget.id === currentUser?.id && (
               <div className="input-group">
@@ -302,7 +304,7 @@ const EmployeesTab: React.FC = () => {
       {/* Role Modal */}
       {showRoleModal && roleTarget && (
         <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
-          <div className="card animate-fade-in" style={{ width: '380px', padding: '1.75rem' }}>
+          <div className="card animate-fade-in" style={{ width: '100%', maxWidth: '380px', padding: '1.75rem' }}>
             <h3 style={{ marginBottom: '1.25rem' }}>تعديل دور - {roleTarget.username}</h3>
             <div className="input-group">
               <label className="input-label">الدور الجديد</label>
@@ -322,7 +324,7 @@ const EmployeesTab: React.FC = () => {
       {/* Activity Modal */}
       {showActivityModal && activityTarget && (
         <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
-          <div className="card animate-fade-in" style={{ width: '500px', padding: '1.75rem', maxHeight: '80vh', overflowY: 'auto' }}>
+          <div className="card animate-fade-in" style={{ width: '100%', maxWidth: '500px', padding: '1.75rem', maxHeight: '80vh', overflowY: 'auto' }}>
             <h3 style={{ marginBottom: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
               <BarChart3 size={18} /> نشاط - {activityTarget.username}
             </h3>

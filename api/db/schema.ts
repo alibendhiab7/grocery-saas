@@ -8,7 +8,10 @@ CREATE TABLE IF NOT EXISTS tenants (
   status TEXT NOT NULL DEFAULT 'active',
   subscription_expires_at TEXT NOT NULL,
   license_plan TEXT NOT NULL,
-  max_users INTEGER DEFAULT 5
+  max_users INTEGER DEFAULT 5,
+  contact_phone TEXT,
+  logo_url TEXT,
+  suspended_reason TEXT
 );
 
 CREATE TABLE IF NOT EXISTS users (
@@ -69,7 +72,8 @@ CREATE TABLE IF NOT EXISTS sales (
   created_at TEXT NOT NULL,
   customer_id TEXT,
   notes TEXT,
-  FOREIGN KEY (tenant_id) REFERENCES tenants(id)
+  FOREIGN KEY (tenant_id) REFERENCES tenants(id),
+  FOREIGN KEY (customer_id) REFERENCES customers(id)
 );
 
 CREATE TABLE IF NOT EXISTS sale_items (
@@ -221,7 +225,8 @@ CREATE TABLE IF NOT EXISTS promotions (
   valid_from TEXT NOT NULL,
   valid_to TEXT NOT NULL,
   is_active INTEGER NOT NULL DEFAULT 1,
-  FOREIGN KEY (tenant_id) REFERENCES tenants(id)
+  FOREIGN KEY (tenant_id) REFERENCES tenants(id),
+  FOREIGN KEY (product_id) REFERENCES products(id)
 );
 
 CREATE INDEX IF NOT EXISTS idx_users_tenant_username ON users (tenant_id, username);
@@ -326,10 +331,16 @@ CREATE TABLE IF NOT EXISTS push_subscriptions (
   p256dh TEXT NOT NULL,
   auth TEXT NOT NULL,
   created_at TEXT NOT NULL,
-  FOREIGN KEY (tenant_id) REFERENCES tenants(id)
+  FOREIGN KEY (tenant_id) REFERENCES tenants(id),
+  FOREIGN KEY (user_id) REFERENCES users(id)
 );
 
 CREATE INDEX IF NOT EXISTS idx_push_subscriptions_tenant ON push_subscriptions (tenant_id);
+
+CREATE TABLE IF NOT EXISTS platform_settings (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
 `;
 
 export async function migrate() {
@@ -369,6 +380,27 @@ export async function migrate() {
   } catch (err: any) {
     if (!err.message.includes('duplicate column') && !err.message.includes('already exists')) {
       console.log('[Migrate] Note: users.status column migration:', err.message);
+    }
+  }
+  try {
+    await turso.execute('ALTER TABLE tenants ADD COLUMN contact_phone TEXT');
+  } catch (err: any) {
+    if (!err.message.includes('duplicate column') && !err.message.includes('already exists')) {
+      console.log('[Migrate] Note: tenants.contact_phone column migration:', err.message);
+    }
+  }
+  try {
+    await turso.execute('ALTER TABLE tenants ADD COLUMN logo_url TEXT');
+  } catch (err: any) {
+    if (!err.message.includes('duplicate column') && !err.message.includes('already exists')) {
+      console.log('[Migrate] Note: tenants.logo_url column migration:', err.message);
+    }
+  }
+  try {
+    await turso.execute('ALTER TABLE tenants ADD COLUMN suspended_reason TEXT');
+  } catch (err: any) {
+    if (!err.message.includes('duplicate column') && !err.message.includes('already exists')) {
+      console.log('[Migrate] Note: tenants.suspended_reason column migration:', err.message);
     }
   }
   console.log('[Turso] Schema migration complete');

@@ -387,7 +387,7 @@ const DashboardTab: React.FC<DashboardTabProps> = ({ setActiveTab }) => {
                     <div style={{
                       padding: '0.35rem',
                       borderRadius: '50%',
-                      backgroundColor: m.type === 'in' ? 'hsl(142, 69%, 92%)' : 'hsl(0, 84%, 93%)',
+                      backgroundColor: m.type === 'in' ? 'var(--success-bg)' : 'var(--danger-bg)',
                       color: m.type === 'in' ? 'var(--success)' : 'var(--danger)',
                       display: 'flex'
                     }}>

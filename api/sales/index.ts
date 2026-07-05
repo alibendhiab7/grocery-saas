@@ -21,11 +21,55 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }
       if (from && to && tenant_id) {
         const r = await turso.execute({ sql: 'SELECT * FROM sales WHERE tenant_id = ? AND created_at >= ? AND created_at <= ? ORDER BY created_at DESC', args: [tenant_id as string, from as string, to as string] });
-        return res.status(200).json(r.rows);
+        const sales = r.rows as any[];
+        if (req.query.include_items === 'true' && sales.length > 0) {
+          const itemsResult = await turso.execute({
+            sql: `SELECT si.*, p.name as product_name, p.purchase_price 
+                  FROM sale_items si 
+                  JOIN sales s ON si.sale_id = s.id 
+                  LEFT JOIN products p ON si.product_id = p.id 
+                  WHERE s.tenant_id = ? AND s.created_at >= ? AND s.created_at <= ?`,
+            args: [tenant_id as string, from as string, to as string]
+          });
+          const items = itemsResult.rows as any[];
+          const itemsBySale = new Map<string, any[]>();
+          for (const item of items) {
+            if (!itemsBySale.has(item.sale_id)) {
+              itemsBySale.set(item.sale_id, []);
+            }
+            itemsBySale.get(item.sale_id)!.push(item);
+          }
+          for (const sale of sales) {
+            sale.items = itemsBySale.get(sale.id) || [];
+          }
+        }
+        return res.status(200).json(sales);
       }
       if (tenant_id) {
         const r = await turso.execute({ sql: 'SELECT * FROM sales WHERE tenant_id = ? ORDER BY created_at DESC', args: [tenant_id as string] });
-        return res.status(200).json(r.rows);
+        const sales = r.rows as any[];
+        if (req.query.include_items === 'true' && sales.length > 0) {
+          const itemsResult = await turso.execute({
+            sql: `SELECT si.*, p.name as product_name, p.purchase_price 
+                  FROM sale_items si 
+                  JOIN sales s ON si.sale_id = s.id 
+                  LEFT JOIN products p ON si.product_id = p.id 
+                  WHERE s.tenant_id = ?`,
+            args: [tenant_id as string]
+          });
+          const items = itemsResult.rows as any[];
+          const itemsBySale = new Map<string, any[]>();
+          for (const item of items) {
+            if (!itemsBySale.has(item.sale_id)) {
+              itemsBySale.set(item.sale_id, []);
+            }
+            itemsBySale.get(item.sale_id)!.push(item);
+          }
+          for (const sale of sales) {
+            sale.items = itemsBySale.get(sale.id) || [];
+          }
+        }
+        return res.status(200).json(sales);
       }
       const r = await turso.execute('SELECT * FROM sales ORDER BY created_at DESC');
       return res.status(200).json(r.rows);
