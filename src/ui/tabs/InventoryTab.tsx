@@ -1,27 +1,23 @@
 // src/ui/tabs/InventoryTab.tsx
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useAuthStore } from '../../store/authStore';
 import { useInventoryStore } from '../../store/inventoryStore';
 import { useToastStore } from '../../store/toastStore';
-import { movementRepo } from '../../core/repositories/turso';
-import type { InventoryMovement } from '../../core/repositories/interfaces';
-import { strings } from '../../i18n';
-import {
-  Plus, Edit2, ArrowUpDown, Trash2, Search, AlertCircle, Download, Upload,
-  Filter, History, ArrowDownLeft, ArrowUpRight, Zap
-} from 'lucide-react';
-import { useSortableData, SortableHeader } from '../components/SortableTable';
 import { usePromotionStore } from '../../store/promotionStore';
 
 const InventoryTab: React.FC = () => {
   const { tenant, user, hasPermission } = useAuthStore();
   const { addProduct, updateProduct, deleteProduct, adjustStock, getCategories, getProductsByCategory, error: inventoryError } = useInventoryStore();
   const { addToast } = useToastStore();
-  const { isFlashSale, getDiscountedPrice } = usePromotionStore();
+  const { isFlashSale, getDiscountedPrice, loadPromotions } = usePromotionStore();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState<'all' | 'lowStock' | 'outOfStock' | 'expiry'>('all');
+
+  useEffect(() => {
+    if (tenant) loadPromotions(tenant.id);
+  }, [tenant]);
 
   const normalizeArabic = (str: string): string => {
     return str

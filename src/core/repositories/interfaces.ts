@@ -31,6 +31,7 @@ export interface User {
   username: string;
   password_hash: string;
   role: 'sysadmin' | 'admin' | 'employee';
+  status?: 'active' | 'suspended';
   permissions?: Record<string, boolean>;
 }
 

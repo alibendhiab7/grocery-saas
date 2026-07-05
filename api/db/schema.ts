@@ -364,5 +364,12 @@ export async function migrate() {
       console.log('[Migrate] Note: coupon_code column migration:', err.message);
     }
   }
+  try {
+    await turso.execute('ALTER TABLE users ADD COLUMN status TEXT NOT NULL DEFAULT \'active\'');
+  } catch (err: any) {
+    if (!err.message.includes('duplicate column') && !err.message.includes('already exists')) {
+      console.log('[Migrate] Note: users.status column migration:', err.message);
+    }
+  }
   console.log('[Turso] Schema migration complete');
 }

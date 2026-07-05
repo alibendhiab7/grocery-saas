@@ -38,12 +38,20 @@ const EmployeesTab: React.FC = () => {
   const [activityTarget, setActivityTarget] = useState<User | null>(null);
   const [activityData, setActivityData] = useState<{ sales: number; auditLogs: AuditLog[] }>({ sales: 0, auditLogs: [] });
 
-  // Suspend account
-  const [suspendedUsers, setSuspendedUsers] = useState<Set<string>>(() => {
-    try { const s = localStorage.getItem('grocery_saas_suspended'); return s ? new Set(JSON.parse(s)) : new Set(); } catch { return new Set(); }
-  });
+  // Suspend account - now uses database status field
+  const handleSuspendToggle = async (emp: User) => {
+    const newStatus = emp.status === 'suspended' ? 'active' : 'suspended';
+    const updatedUser = { ...emp, status: newStatus as 'active' | 'suspended' };
+    await userRepo.update(updatedUser);
+    loadEmployees(tenant!.id);
+    addToast(newStatus === 'suspended' ? 'warning' : 'success', `تم ${newStatus === 'suspended' ? 'تعطيل' : 'تفعيل'} حساب "${emp.username}"`);
 
-  const handleAddEmployee = async (e: React.FormEvent) => {
+    await auditRepo.create({
+      tenant_id: tenant!.id,
+      action: `${newStatus === 'suspended' ? 'تعطيل' : 'تفعيل'} حساب المستخدم: ${emp.username}`,
+      performed_by: currentUser!.username,
+    });
+  };
     e.preventDefault();
     setFormError(null);
     const cleanUser = usernameInput.toLowerCase().trim();
@@ -165,26 +173,7 @@ const EmployeesTab: React.FC = () => {
   };
 
   const isSelf = (emp: User) => emp.username === currentUser?.username;
-  const isSuspended = (emp: User) => suspendedUsers.has(emp.id);
-
-  const handleSuspendToggle = async (emp: User) => {
-    const newSuspended = new Set(suspendedUsers);
-    if (newSuspended.has(emp.id)) {
-      newSuspended.delete(emp.id);
-      addToast('success', `تم تفعيل حساب "${emp.username}"`);
-    } else {
-      newSuspended.add(emp.id);
-      addToast('warning', `تم تعطيل حساب "${emp.username}" مؤقتاً`);
-    }
-    setSuspendedUsers(newSuspended);
-    localStorage.setItem('grocery_saas_suspended', JSON.stringify(Array.from(newSuspended)));
-
-    await auditRepo.create({
-      tenant_id: tenant!.id,
-      action: `${newSuspended.has(emp.id) ? 'تعطيل' : 'تفعيل'} حساب المستخدم: ${emp.username}`,
-      performed_by: currentUser!.username,
-    });
-  };
+  const isSuspended = (emp: User) => emp.status === 'suspended';
 
   return (
     <div className="animate-fade-in" style={{ display: 'grid', gridTemplateColumns: '1.2fr 1.8fr', gap: '1.5rem' }}>

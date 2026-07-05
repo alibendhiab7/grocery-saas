@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAuthStore } from '../../store/authStore';
 import { useToastStore } from '../../store/toastStore';
 import { usePromotionStore } from '../../store/promotionStore';
@@ -7,10 +7,10 @@ import { strings } from '../../i18n';
 import { Plus, Trash2, Tag, Gift, Zap, ToggleLeft, ToggleRight, X } from 'lucide-react';
 
 const PromotionsTab: React.FC = () => {
-  const { hasPermission } = useAuthStore();
+  const { tenant, hasPermission } = useAuthStore();
   const { addToast } = useToastStore();
   const { products } = useInventoryStore();
-  const { promotions, addPromotion, removePromotion, togglePromotion } = usePromotionStore();
+  const { promotions, loadPromotions, addPromotion, removePromotion, togglePromotion } = usePromotionStore();
   const [showModal, setShowModal] = useState(false);
   const [formData, setFormData] = useState({
     name: '', type: 'bogo' as 'bogo' | 'bundle' | 'flash_sale',
@@ -18,6 +18,10 @@ const PromotionsTab: React.FC = () => {
     validFrom: new Date().toISOString().split('T')[0],
     validTo: new Date(Date.now() + 30 * 86400000).toISOString().split('T')[0],
   });
+
+  useEffect(() => {
+    if (tenant) loadPromotions(tenant.id);
+  }, [tenant]);
 
   const handleAdd = () => {
     if (!formData.name || !formData.productId) {
@@ -27,13 +31,13 @@ const PromotionsTab: React.FC = () => {
     addPromotion({
       name: formData.name,
       type: formData.type,
-      productId: formData.productId,
-      minQty: parseInt(formData.minQty) || 2,
-      freeQty: parseInt(formData.freeQty) || 1,
-      discountPercent: formData.discountPercent ? parseInt(formData.discountPercent) : undefined,
-      validFrom: new Date(formData.validFrom).toISOString(),
-      validTo: new Date(formData.validTo).toISOString(),
-      isActive: true,
+      product_id: formData.productId,
+      min_qty: parseInt(formData.minQty) || 2,
+      free_qty: parseInt(formData.freeQty) || 1,
+      discount_percent: formData.discountPercent ? parseInt(formData.discountPercent) : undefined,
+      valid_from: new Date(formData.validFrom).toISOString(),
+      valid_to: new Date(formData.validTo).toISOString(),
+      is_active: true,
     });
     addToast('success', 'تم إضافة العرض بنجاح');
     setShowModal(false);
@@ -54,25 +58,25 @@ const PromotionsTab: React.FC = () => {
       case 'bogo':
         return (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-            <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>نوع العرض: <strong style={{ color: 'var(--primary)' }}>اشترِ {p.minQty} واحصل على {p.freeQty} مجاناً</strong></span>
+            <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>نوع العرض: <strong style={{ color: 'var(--primary)' }}>اشترِ {p.min_qty} واحصل على {p.free_qty} مجاناً</strong></span>
             {product && <span style={{ fontSize: '0.8rem' }}>المنتج: <strong style={{ color: 'var(--text)' }}>{product.name}</strong></span>}
-            <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>عند شراء {p.minQty} قطع، ستحصل على {p.freeQty} قطعة مجانية بالكامل.</span>
+            <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>عند شراء {p.min_qty} قطع، ستحصل على {p.free_qty} قطعة مجانية بالكامل.</span>
           </div>
         );
       case 'flash_sale':
         return (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-            <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>نوع العرض: <strong style={{ color: 'var(--warning-dark, #d97706)' }}>تخفيض بنسبة {p.discountPercent}%</strong></span>
+            <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>نوع العرض: <strong style={{ color: 'var(--warning-dark, #d97706)' }}>تخفيض بنسبة {p.discount_percent}%</strong></span>
             {product && <span style={{ fontSize: '0.8rem' }}>المنتج: <strong style={{ color: 'var(--text)' }}>{product.name}</strong></span>}
-            <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>خصم مباشر وفوري بقيمة {p.discountPercent}% على هذا المنتج.</span>
+            <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>خصم مباشر وفوري بقيمة {p.discount_percent}% على هذا المنتج.</span>
           </div>
         );
       case 'bundle':
         return (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-            <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>نوع العرض: <strong style={{ color: 'var(--secondary, #8b5cf6)' }}>خصم كمية {p.discountPercent}% عند شراء {p.minQty}</strong></span>
+            <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>نوع العرض: <strong style={{ color: 'var(--secondary, #8b5cf6)' }}>خصم كمية {p.discount_percent}% عند شراء {p.min_qty}</strong></span>
             {product && <span style={{ fontSize: '0.8rem' }}>المنتج: <strong style={{ color: 'var(--text)' }}>{product.name}</strong></span>}
-            <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>احصل على خصم {p.discountPercent}% عند شراء {p.minQty} قطع أو أكثر من هذا المنتج.</span>
+            <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>احصل على خصم {p.discount_percent}% عند شراء {p.min_qty} قطع أو أكثر من هذا المنتج.</span>
           </div>
         );
       default:
@@ -121,10 +125,10 @@ const PromotionsTab: React.FC = () => {
       {/* Grid List */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '1.25rem' }}>
         {promotions.map(p => {
-          const product = products.find(pr => pr.id === p.productId);
+          const product = products.find(pr => pr.id === p.product_id);
           const Icon = typeIcons[p.type] || Gift;
           const now = new Date();
-          const isValid = p.isActive && now >= new Date(p.validFrom) && now <= new Date(p.validTo);
+          const isValid = p.is_active && now >= new Date(p.valid_from) && now <= new Date(p.valid_to);
           
           // Color theme based on type
           const themeColor = p.type === 'bogo' ? 'var(--primary)' : p.type === 'flash_sale' ? '#f59e0b' : '#8b5cf6';
@@ -178,14 +182,14 @@ const PromotionsTab: React.FC = () => {
                   {hasPermission('promotions.add') ? (
                     <button 
                       onClick={() => togglePromotion(p.id)} 
-                      style={{ background: 'none', border: 'none', cursor: 'pointer', color: p.isActive ? 'var(--success)' : 'var(--text-muted)', display: 'flex', padding: 0 }}
-                      title={p.isActive ? 'تعطيل العرض' : 'تفعيل العرض'}
+                      style={{ background: 'none', border: 'none', cursor: 'pointer', color: p.is_active ? 'var(--success)' : 'var(--text-muted)', display: 'flex', padding: 0 }}
+                      title={p.is_active ? 'تعطيل العرض' : 'تفعيل العرض'}
                     >
-                      {p.isActive ? <ToggleRight size={22} /> : <ToggleLeft size={22} />}
+                      {p.is_active ? <ToggleRight size={22} /> : <ToggleLeft size={22} />}
                     </button>
                   ) : (
-                    <span style={{ color: p.isActive ? 'var(--success)' : 'var(--text-muted)', display: 'inline-flex', alignItems: 'center' }}>
-                      {p.isActive ? <ToggleRight size={22} /> : <ToggleLeft size={22} />}
+                    <span style={{ color: p.is_active ? 'var(--success)' : 'var(--text-muted)', display: 'inline-flex', alignItems: 'center' }}>
+                      {p.is_active ? <ToggleRight size={22} /> : <ToggleLeft size={22} />}
                     </span>
                   )}
                   {hasPermission('promotions.delete') && (
@@ -228,7 +232,7 @@ const PromotionsTab: React.FC = () => {
                 color: 'var(--text-muted)',
                 zIndex: 1 
               }}>
-                <span>فترة الصلاحية: {new Date(p.validFrom).toLocaleDateString('ar-YE')} - {new Date(p.validTo).toLocaleDateString('ar-YE')}</span>
+                <span>فترة الصلاحية: {new Date(p.valid_from).toLocaleDateString('ar-YE')} - {new Date(p.valid_to).toLocaleDateString('ar-YE')}</span>
                 <span className={`badge ${isValid ? 'badge-success' : 'badge-danger'}`} style={{ 
                   fontSize: '0.65rem', 
                   padding: '0.25rem 0.5rem', 

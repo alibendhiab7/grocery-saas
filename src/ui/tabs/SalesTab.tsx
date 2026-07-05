@@ -70,7 +70,7 @@ const SalesTab: React.FC = () => {
     }
   });
 
-  const { isFlashSale } = usePromotionStore();
+  const { isFlashSale, loadPromotions } = usePromotionStore();
 
   // Extract unique categories from products
   const categories = Array.from(new Set(products.filter(p => p.category).map(p => p.category!)));
@@ -96,7 +96,10 @@ const SalesTab: React.FC = () => {
 
   useEffect(() => {
     barcodeInputRef.current?.focus();
-    if (tenant) loadCustomers();
+    if (tenant) {
+      loadCustomers();
+      loadPromotions(tenant.id);
+    }
   }, [tenant]);
 
   const loadCustomers = async () => {

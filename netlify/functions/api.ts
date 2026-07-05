@@ -166,7 +166,11 @@ export const handler: Handler = async (event: HandlerEvent, _ctx: HandlerContext
         const u = b;
         let pwHash = u.password_hash;
         if (u.password) pwHash = simpleHash(u.password);
-        await turso.execute({ sql: 'UPDATE users SET username=?, password_hash=?, role=? WHERE id=? AND tenant_id=?', args: [u.username, pwHash, u.role, u.id, u.tenant_id] });
+        if (u.status) {
+          await turso.execute({ sql: 'UPDATE users SET username=?, password_hash=?, role=?, status=? WHERE id=? AND tenant_id=?', args: [u.username, pwHash, u.role, u.status, u.id, u.tenant_id] });
+        } else {
+          await turso.execute({ sql: 'UPDATE users SET username=?, password_hash=?, role=? WHERE id=? AND tenant_id=?', args: [u.username, pwHash, u.role, u.id, u.tenant_id] });
+        }
         return json(200, { success: true });
       }
       if (m === 'DELETE') {
