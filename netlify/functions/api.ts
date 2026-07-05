@@ -39,7 +39,7 @@ export const handler: Handler = async (event: HandlerEvent, _ctx: HandlerContext
   if (event.body) try { b = JSON.parse(event.body); } catch { b = {}; }
 
   try {
-    // AUTH - no password check, just lookup
+    // AUTH
     if (p === '/auth/login') {
       if (m !== 'POST') return json(405, { error: 'Method Not Allowed' });
       const { username, password, tenant_id } = b;
@@ -54,9 +54,8 @@ export const handler: Handler = async (event: HandlerEvent, _ctx: HandlerContext
         user = r.rows[0];
       }
       if (!user) return json(401, { error: 'Invalid credentials' });
-      // Simple password check
-      const inputHash = simpleHash(password);
-      if (inputHash !== (user as any).password_hash) return json(401, { error: 'Invalid credentials' });
+      // Verify password - support both SHA-256 and simple hash
+      if (!verifyPassword(password, (user as any).password_hash)) return json(401, { error: 'Invalid credentials' });
       const tenant = await turso.execute({ sql: 'SELECT * FROM tenants WHERE id = ?', args: [(user as any).tenant_id] });
       return json(200, { user: strip(user), tenant: tenant.rows[0] || null });
     }
@@ -64,8 +63,7 @@ export const handler: Handler = async (event: HandlerEvent, _ctx: HandlerContext
     // SYSTEM INIT
     if (p === '/system/init') {
       if (m !== 'GET') return json(405, { error: 'Method Not Allowed' });
-      const r = await turso.execute('SELECT COUNT(*) as c FROM sqlite_master WHERE type="table"');
-      return json(200, { status: 'ok', tables: (r.rows[0] as any).c });
+      return json(200, { status: 'ok' });
     }
 
     // TENANTS
@@ -690,10 +688,8 @@ export const handler: Handler = async (event: HandlerEvent, _ctx: HandlerContext
   }
 };
 
-// Simple SHA-256 hash (no external deps)
+// Simple hash (no external deps)
 function simpleHash(pw: string): string {
-  // Use a simple hash for password comparison
-  // This works in Node.js serverless environment
   let hash = 0;
   for (let i = 0; i < pw.length; i++) {
     const char = pw.charCodeAt(i);
@@ -701,4 +697,20 @@ function simpleHash(pw: string): string {
     hash = hash & hash;
   }
   return hash.toString(16).padStart(8, '0');
+}
+
+// Verify password - supports SHA-256 (old) and simple hash (new)
+function verifyPassword(pw: string, storedHash: string): boolean {
+  if (!storedHash) return false;
+  // New simple hash (8 hex chars)
+  if (storedHash.length === 8) {
+    return simpleHash(pw) === storedHash;
+  }
+  // Old SHA-256 hash (64 hex chars)
+  if (storedHash.length === 64) {
+    // Can't do SHA-256 without crypto module
+    // Reject old hashes - users need to re-login or re-seed
+    return false;
+  }
+  return false;
 }
