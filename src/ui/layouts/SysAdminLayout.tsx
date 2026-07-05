@@ -1327,7 +1327,6 @@ const SysAdminLayout: React.FC = () => {
             style={{
               backgroundColor: activeTab === 'audit' ? 'var(--primary-lighter)' : 'transparent',
               color: activeTab === 'audit' ? 'var(--primary)' : 'var(--text)',
-              color: activeTab === 'audit' ? 'var(--primary)' : 'var(--text)',
             }}
           >
             <FileText size={18} />
