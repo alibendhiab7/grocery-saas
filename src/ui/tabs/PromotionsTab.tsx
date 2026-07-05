@@ -66,7 +66,7 @@ const PromotionsTab: React.FC = () => {
       case 'flash_sale':
         return (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-            <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>نوع العرض: <strong style={{ color: 'var(--warning-dark, #d97706)' }}>تخفيض بنسبة {p.discount_percent}%</strong></span>
+            <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>نوع العرض: <strong style={{ color: 'var(--warning)' }}>تخفيض بنسبة {p.discount_percent}%</strong></span>
             {product && <span style={{ fontSize: '0.8rem' }}>المنتج: <strong style={{ color: 'var(--text)' }}>{product.name}</strong></span>}
             <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>خصم مباشر وفوري بقيمة {p.discount_percent}% على هذا المنتج.</span>
           </div>
@@ -74,7 +74,7 @@ const PromotionsTab: React.FC = () => {
       case 'bundle':
         return (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-            <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>نوع العرض: <strong style={{ color: 'var(--secondary, #8b5cf6)' }}>خصم كمية {p.discount_percent}% عند شراء {p.min_qty}</strong></span>
+            <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>نوع العرض: <strong style={{ color: 'var(--primary)' }}>خصم كمية {p.discount_percent}% عند شراء {p.min_qty}</strong></span>
             {product && <span style={{ fontSize: '0.8rem' }}>المنتج: <strong style={{ color: 'var(--text)' }}>{product.name}</strong></span>}
             <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>احصل على خصم {p.discount_percent}% عند شراء {p.min_qty} قطع أو أكثر من هذا المنتج.</span>
           </div>

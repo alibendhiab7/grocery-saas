@@ -138,7 +138,7 @@ const DashboardTab: React.FC<DashboardTabProps> = ({ setActiveTab }) => {
           </p>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', padding: '0.35rem 0.65rem', backgroundColor: 'hsl(142, 69%, 92%)', borderRadius: '99px', fontSize: '0.75rem' }}>
+           <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', padding: '0.35rem 0.65rem', backgroundColor: 'var(--success-bg)', borderRadius: '99px', fontSize: '0.75rem' }}>
             <span className="sync-dot" style={{ width: '6px', height: '6px' }} />
             <span style={{ fontWeight: '700', color: 'var(--success)' }}>{onlineUsers.length} متصل</span>
           </div>
@@ -191,7 +191,7 @@ const DashboardTab: React.FC<DashboardTabProps> = ({ setActiveTab }) => {
         {/* Profit */}
         {isModuleEnabled('sales') && isModuleEnabled('reports') && user?.role === 'admin' && (
           <div className="card" style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-            <div style={{ padding: '0.75rem', backgroundColor: 'hsl(38, 92%, 92%)', color: 'var(--secondary)', borderRadius: '12px' }}>
+                <div style={{ padding: '0.75rem', backgroundColor: 'var(--warning-bg)', color: 'var(--secondary)', borderRadius: '12px' }}>
               <DollarSign size={24} />
             </div>
             <div>
@@ -341,7 +341,7 @@ const DashboardTab: React.FC<DashboardTabProps> = ({ setActiveTab }) => {
                   justifyContent: 'space-between',
                   alignItems: 'center',
                   padding: '0.5rem 0.75rem',
-                  backgroundColor: 'hsl(0, 84%, 97%)',
+                  backgroundColor: 'var(--info-bg)',
                   borderRadius: '6px',
                   fontSize: '0.85rem'
                 }}>

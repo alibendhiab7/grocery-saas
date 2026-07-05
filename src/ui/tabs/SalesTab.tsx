@@ -447,7 +447,7 @@ const SalesTab: React.FC = () => {
         </h3>
 
         {cartError && (
-          <div style={{ backgroundColor: 'hsl(0, 84%, 96%)', color: 'var(--danger)', padding: '0.5rem 0.75rem', borderRadius: '6px', fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1rem' }}>
+          <div style={{ backgroundColor: 'var(--danger-bg)', color: 'var(--danger)', padding: '0.5rem 0.75rem', borderRadius: '6px', fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1rem' }}>
             <AlertCircle size={14} />
             <span>{cartError}</span>
           </div>
@@ -606,7 +606,7 @@ const SalesTab: React.FC = () => {
                   <span>الإجمالي (ر.ي):</span>
                   <span>{lastPrintedInvoice.finalTotal.toLocaleString()}</span>
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', color: '#666' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
                   <span>الإجمالي (ر.س):</span>
                   <span>{(lastPrintedInvoice.finalTotal / lastPrintedInvoice.rate).toFixed(2)}</span>
                 </div>

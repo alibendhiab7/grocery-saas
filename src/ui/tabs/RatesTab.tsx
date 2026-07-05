@@ -66,7 +66,7 @@ const RatesTab: React.FC = () => {
 
         {formError && (
           <div style={{
-            backgroundColor: 'hsl(0, 84%, 96%)', color: 'var(--danger)', padding: '0.75rem 1rem', borderRadius: '8px', fontSize: '0.85rem', fontWeight: '600', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem'
+            backgroundColor: 'var(--danger-bg)', color: 'var(--danger)', padding: '0.75rem 1rem', borderRadius: '8px', fontSize: '0.85rem', fontWeight: '600', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem'
           }}>
             <AlertCircle size={16} />
             <span>{formError}</span>
@@ -75,7 +75,7 @@ const RatesTab: React.FC = () => {
 
         {successMsg && (
           <div style={{
-            backgroundColor: 'hsl(142, 69%, 95%)', color: 'var(--success)', padding: '0.75rem 1rem', borderRadius: '8px', fontSize: '0.85rem', fontWeight: '600', marginBottom: '1rem'
+            backgroundColor: 'var(--success-bg)', color: 'var(--success)', padding: '0.75rem 1rem', borderRadius: '8px', fontSize: '0.85rem', fontWeight: '600', marginBottom: '1rem'
           }}>{successMsg}</div>
         )}
 

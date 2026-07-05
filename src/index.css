@@ -76,9 +76,20 @@ html {
   --success: #0CD1A5;
   --danger: #f87171;
   --warning: #FFB347;
+  --danger-bg: #2d1215;
+  --success-bg: #0a2922;
+  --warning-bg: #2d200a;
+  --info-bg: #1a2332;
   --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.3);
   --shadow-md: 0 12px 32px -4px rgba(0, 0, 0, 0.4);
   --shadow-lg: 0 24px 48px -12px rgba(0, 0, 0, 0.5);
+}
+
+:root {
+  --danger-bg: hsl(0, 84%, 96%);
+  --success-bg: hsl(142, 69%, 92%);
+  --warning-bg: hsl(38, 92%, 92%);
+  --info-bg: hsl(0, 84%, 97%);
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }

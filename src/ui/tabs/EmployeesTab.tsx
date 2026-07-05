@@ -184,7 +184,7 @@ const EmployeesTab: React.FC = () => {
             <Plus size={18} /> <span>{strings.employees.addEmployee}</span>
           </h3>
           {formError && (
-            <div style={{ backgroundColor: 'hsl(0, 84%, 96%)', color: 'var(--danger)', padding: '0.5rem 0.75rem', borderRadius: '6px', fontSize: '0.85rem', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            <div style={{ backgroundColor: 'var(--danger-bg)', color: 'var(--danger)', padding: '0.5rem 0.75rem', borderRadius: '6px', fontSize: '0.85rem', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
               <AlertCircle size={16} /> <span>{formError}</span>
             </div>
           )}

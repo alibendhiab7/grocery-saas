@@ -196,7 +196,7 @@ const ReturnsTab: React.FC = () => {
               </select>
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0.75rem', backgroundColor: 'hsl(0, 84%, 95%)', borderRadius: '6px', marginBottom: '1rem', fontWeight: '700' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0.75rem', backgroundColor: 'var(--danger-bg)', borderRadius: '6px', marginBottom: '1rem', fontWeight: '700' }}>
               <span>إجمالي الاسترداد:</span>
               <span style={{ color: 'var(--danger)' }}>
                 {returnItems.reduce((sum, i) => sum + i.qty * i.price, 0).toFixed(2)} ر.س

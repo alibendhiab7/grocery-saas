@@ -528,7 +528,7 @@ const InventoryTab: React.FC = () => {
               <button onClick={() => setShowAddEditModal(false)} style={{ background: 'none', border: 'none', fontSize: '1.25rem', cursor: 'pointer', color: 'var(--text-muted)' }}>&times;</button>
             </div>
             {formError && (
-              <div style={{ backgroundColor: 'hsl(0, 84%, 96%)', color: 'var(--danger)', padding: '0.5rem 0.75rem', borderRadius: '6px', fontSize: '0.85rem', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <div style={{ backgroundColor: 'var(--danger-bg)', color: 'var(--danger)', padding: '0.5rem 0.75rem', borderRadius: '6px', fontSize: '0.85rem', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                 <AlertCircle size={16} /> <span>{formError}</span>
               </div>
             )}
@@ -612,7 +612,7 @@ const InventoryTab: React.FC = () => {
               <button onClick={() => setShowAdjustModal(false)} style={{ background: 'none', border: 'none', fontSize: '1.25rem', cursor: 'pointer', color: 'var(--text-muted)' }}>&times;</button>
             </div>
             {formError && (
-              <div style={{ backgroundColor: 'hsl(0, 84%, 96%)', color: 'var(--danger)', padding: '0.5rem 0.75rem', borderRadius: '6px', fontSize: '0.85rem', marginBottom: '1rem' }}>{formError}</div>
+              <div style={{ backgroundColor: 'var(--danger-bg)', color: 'var(--danger)', padding: '0.5rem 0.75rem', borderRadius: '6px', fontSize: '0.85rem', marginBottom: '1rem' }}>{formError}</div>
             )}
             <div style={{ marginBottom: '1rem', backgroundColor: 'var(--background)', padding: '0.75rem', borderRadius: '8px', fontSize: '0.85rem' }}>
               <div><strong>المنتج:</strong> {adjustTargetProduct.name}</div>

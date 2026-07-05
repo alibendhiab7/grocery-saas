@@ -176,7 +176,7 @@ const DebtsTab: React.FC = () => {
           </div>
         </div>
         <div className="card" style={{ display: 'flex', alignItems: 'center', gap: '1rem', padding: '1rem 1.25rem' }}>
-          <div style={{ padding: '0.65rem', backgroundColor: 'hsl(38, 92%, 92%)', color: 'var(--secondary)', borderRadius: '10px' }}>
+          <div style={{ padding: '0.65rem', backgroundColor: 'var(--warning-bg)', color: 'var(--secondary)', borderRadius: '10px' }}>
             <User size={20} />
           </div>
           <div>
@@ -186,7 +186,7 @@ const DebtsTab: React.FC = () => {
         </div>
         {lastLog && (
           <div className="card" style={{ display: 'flex', alignItems: 'center', gap: '1rem', padding: '1rem 1.25rem' }}>
-            <div style={{ padding: '0.65rem', backgroundColor: '#EDE9FE', color: '#7C3AED', borderRadius: '10px' }}>
+            <div style={{ padding: '0.65rem', backgroundColor: 'var(--primary-lighter)', color: 'var(--primary)', borderRadius: '10px' }}>
               <History size={20} />
             </div>
             <div>
@@ -510,7 +510,7 @@ const DebtsTab: React.FC = () => {
               <X size={18} />
             </button>
             <h3 style={{ marginBottom: '1rem', fontWeight: '800' }}>كشف حساب — {logTargetCustomer.customer_name}</h3>
-            <div style={{ marginBottom: '1rem', padding: '0.75rem', backgroundColor: 'var(--danger)' === 'var(--danger)' ? 'hsl(0, 84%, 96%)' : 'var(--surface-hover)', borderRadius: '8px' }}>
+            <div style={{ marginBottom: '1rem', padding: '0.75rem', backgroundColor: 'var(--danger-bg)', borderRadius: '8px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                 <span style={{ fontSize: '0.85rem' }}>الرصيد الحالي:</span>
                 <span style={{ fontWeight: '800', color: 'var(--danger)', fontSize: '1rem' }}>{logTargetCustomer.amount.toLocaleString()} ر.ي</span>

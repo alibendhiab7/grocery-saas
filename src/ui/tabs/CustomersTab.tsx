@@ -225,7 +225,7 @@ const CustomersTab: React.FC = () => {
                 <span style={{ fontSize: '1.5rem', fontWeight: '800', color: 'var(--secondary-dark)' }}>{purchaseHistory.length}</span>
                 <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>فاتورة</p>
               </div>
-              <div style={{ padding: '0.75rem', backgroundColor: 'hsl(142, 69%, 92%)', borderRadius: '8px', textAlign: 'center' }}>
+              <div style={{ padding: '0.75rem', backgroundColor: 'var(--success-bg)', borderRadius: '8px', textAlign: 'center' }}>
                 <span style={{ fontSize: '1.5rem', fontWeight: '800', color: 'var(--success)' }}>{totalSpent.toFixed(0)}</span>
                 <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>ر.س إجمالي</p>
               </div>
