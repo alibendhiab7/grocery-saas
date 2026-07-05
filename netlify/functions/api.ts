@@ -1,4 +1,4 @@
-﻿import { createClient } from '@libsql/client';
+import { createClient } from '@libsql/client';
 import { Handler, HandlerEvent, HandlerContext } from '@netlify/functions';
 
 const turso = createClient({
@@ -64,6 +64,31 @@ export const handler: Handler = async (event: HandlerEvent, _ctx: HandlerContext
     if (p === '/system/init') {
       if (m !== 'GET') return json(405, { error: 'Method Not Allowed' });
       return json(200, { status: 'ok' });
+    }
+
+    // SYSTEM SETTINGS (platform_settings key-value store)
+    if (p === '/system/settings') {
+      if (m === 'GET') {
+        try {
+          const r = await turso.execute('SELECT key, value FROM platform_settings');
+          const map: Record<string, string> = {};
+          for (const row of r.rows as any[]) { map[row.key] = row.value; }
+          return json(200, map);
+        } catch {
+          return json(200, {});
+        }
+      }
+      if (m === 'POST') {
+        const settings = b as Record<string, string>;
+        for (const [key, value] of Object.entries(settings)) {
+          await turso.execute({
+            sql: 'INSERT INTO platform_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value',
+            args: [key, String(value)]
+          });
+        }
+        return json(200, { success: true });
+      }
+      return json(405, { error: 'Method Not Allowed' });
     }
 
     // TENANTS
