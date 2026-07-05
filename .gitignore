@@ -31,3 +31,9 @@ dist-ssr
 .testsprite/
 .opencode/
 testsprite-*.json
+
+# Android (Capacitor)
+android/
+
+# Assets
+assets/
