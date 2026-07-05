@@ -369,7 +369,7 @@ input, button, select, textarea { font-family: inherit; font-size: inherit; }
 [data-theme="dark"] .top-bar-icon-btn:hover { background: var(--surface-hover); }
 [data-theme="dark"] .sidebar-logout-btn:hover { background: rgba(239, 68, 68, 0.1); }
 
-/* POS Layout */
+/* POS Layout (legacy alias) */
 .pos-layout {
   display: grid;
   grid-template-columns: 1fr 380px;
@@ -508,10 +508,38 @@ td { padding: 0.85rem; border-bottom: 1px solid var(--border); }
 
 .sync-dot { width: 8px; height: 8px; background: var(--success); border-radius: 50%; animation: syncPulse 1.8s infinite; }
 
-/* Responsive POS layout for mobile */
+/* POS Layout Wrapper — Base */
+.pos-layout-wrapper {
+  display: grid;
+  grid-template-columns: 1fr 380px;
+  gap: 1.25rem;
+  height: 100%;
+}
+
+/* Tablet (769px - 1024px) */
+@media (min-width: 769px) and (max-width: 1024px) {
+  .pos-layout-wrapper {
+    grid-template-columns: 1fr 320px;
+    gap: 1rem;
+  }
+  .mobile-only-btn {
+    display: none !important;
+  }
+  .mobile-floating-cart {
+    display: none !important;
+  }
+  .pos-catalog-column,
+  .pos-cart-column {
+    display: flex !important;
+  }
+}
+
+/* Mobile (max-width: 768px) */
 @media (max-width: 768px) {
   .pos-layout-wrapper {
-    padding-bottom: 4rem; /* Spacing for floating checkout bar */
+    grid-template-columns: 1fr;
+    padding-bottom: 4.5rem;
+    gap: 0;
   }
   .mobile-pos-tabs {
     display: grid !important;
@@ -521,19 +549,115 @@ td { padding: 0.85rem; border-bottom: 1px solid var(--border); }
   }
   .pos-catalog-column.active {
     display: flex !important;
+    height: 100% !important;
   }
   .pos-cart-column {
     display: none !important;
     height: auto !important;
+    min-height: 100% !important;
   }
   .pos-cart-column.active {
     display: flex !important;
+    height: 100% !important;
   }
   .mobile-only-btn {
     display: inline-flex !important;
   }
   .mobile-floating-cart {
     display: flex !important;
+  }
+}
+
+/* Desktop (1025px and above) */
+@media (min-width: 1025px) {
+  .mobile-only-btn {
+    display: none !important;
+  }
+  .mobile-floating-cart {
+    display: none !important;
+  }
+  .pos-catalog-column,
+  .pos-cart-column {
+    display: flex !important;
+  }
+}
+
+/* POS Product Grid — Responsive */
+@media (max-width: 768px) {
+  .pos-catalog-column .product-grid,
+  .pos-catalog-column [style*="gridTemplateColumns"] {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)) !important;
+    gap: 0.75rem !important;
+  }
+}
+
+/* POS Cart Items — Responsive */
+@media (max-width: 768px) {
+  .pos-cart-column {
+    padding: 1rem !important;
+  }
+  .pos-cart-column h3 {
+    font-size: 1rem !important;
+  }
+}
+
+/* POS Quick Actions — Responsive */
+@media (max-width: 768px) {
+  .pos-cart-column [style*="flexWrap"] {
+    flex-wrap: wrap !important;
+  }
+}
+
+/* POS Checkout Button — Responsive */
+@media (max-width: 768px) {
+  .pos-cart-column .btn-primary {
+    padding: 1rem !important;
+    font-size: 1rem !important;
+    min-height: 52px !important;
+  }
+}
+
+/* POS Search & Filter — Responsive */
+@media (max-width: 768px) {
+  .pos-catalog-column {
+    padding: 0.75rem !important;
+  }
+}
+
+/* POS Filter Chips — Responsive */
+@media (max-width: 768px) {
+  .pos-catalog-column [style*="flexWrap"] {
+    gap: 0.3rem !important;
+  }
+}
+
+/* POS Search & Barcode — Stack on mobile */
+@media (max-width: 480px) {
+  .pos-catalog-column [style*="display: flex"][style*="gap: 0.75rem"] {
+    flex-direction: column !important;
+    gap: 0.5rem !important;
+  }
+}
+
+/* POS Product Card — Touch-friendly on mobile */
+@media (max-width: 768px) {
+  .pos-catalog-column .card {
+    padding: 0.75rem !important;
+    min-height: 120px !important;
+  }
+  .pos-catalog-column .card h4 {
+    font-size: 0.85rem !important;
+  }
+}
+
+/* POS Cart — Mobile checkout sticky */
+@media (max-width: 768px) {
+  .pos-cart-column [style*="borderTop: 2px"] {
+    position: sticky;
+    bottom: 0;
+    background: var(--surface);
+    padding-top: 0.75rem !important;
+    z-index: 10;
   }
 }
 
@@ -962,6 +1086,22 @@ td { padding: 0.85rem; border-bottom: 1px solid var(--border); }
   background-color: rgba(15, 23, 42, 0.55) !important;
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
+}
+
+/* Modals — Mobile responsive */
+@media (max-width: 768px) {
+  .modal-backdrop {
+    align-items: flex-end;
+    padding: 0;
+  }
+  .modal-backdrop .card {
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: 85vh;
+    border-radius: 20px 20px 0 0 !important;
+    margin: 0;
+    overflow-y: auto;
+  }
 }
 
 /* Card layout transitions and styling */

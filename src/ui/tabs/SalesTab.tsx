@@ -222,27 +222,6 @@ const SalesTab: React.FC = () => {
     <div className="pos-layout-wrapper" style={{ height: '100%' }}>
       {/* Right Column: Catalog */}
       <div className={`card pos-catalog-column ${mobileView === 'catalog' ? 'active' : ''}`} style={{ display: 'flex', flexDirection: 'column', height: '100%', padding: '1.25rem 1rem', overflow: 'hidden' }}>
-        {/* Mobile cart button */}
-        {cartItems.length > 0 && (
-          <button
-            type="button"
-            onClick={() => setMobileView('cart')}
-            className="mobile-floating-cart"
-            style={{
-              display: 'none',
-              position: 'fixed', bottom: '1rem', left: '1rem', right: '1rem',
-              padding: '0.85rem', borderRadius: '14px', background: 'var(--primary)',
-              color: 'white', fontWeight: 'bold', fontSize: '1rem',
-              justifyContent: 'center', alignItems: 'center', gap: '0.5rem',
-              zIndex: 100, boxShadow: '0 4px 16px rgba(5,161,127,0.4)',
-              border: 'none', cursor: 'pointer'
-            }}
-          >
-            <ShoppingBag size={20} />
-            سلة ({cartItems.length}) — {finalTotal.toLocaleString()} ر.ي
-          </button>
-        )}
-
         {/* Search & Barcode */}
         <div style={{ display: 'flex', gap: '0.75rem', marginBottom: '0.75rem', alignItems: 'stretch' }}>
           <div style={{ flex: 2, position: 'relative' }}>
@@ -428,7 +407,7 @@ const SalesTab: React.FC = () => {
           type="button"
           onClick={() => setMobileView('catalog')}
           className="btn btn-secondary mobile-only-btn"
-          style={{ display: 'none', width: '100%', marginBottom: '1rem', fontSize: '0.85rem', padding: '0.5rem 1rem' }}
+          style={{ width: '100%', marginBottom: '1rem', fontSize: '0.85rem', padding: '0.5rem 1rem' }}
         >
           العودة لمعرض المنتجات
         </button>
@@ -686,6 +665,26 @@ const SalesTab: React.FC = () => {
             </div>
           </div>
         </div>
+      )}
+
+      {/* Mobile floating cart button — always visible regardless of active view */}
+      {cartItems.length > 0 && mobileView === 'catalog' && (
+        <button
+          type="button"
+          onClick={() => setMobileView('cart')}
+          className="mobile-floating-cart"
+          style={{
+            position: 'fixed', bottom: '1rem', left: '1rem', right: '1rem',
+            padding: '0.85rem', borderRadius: '14px', background: 'var(--primary)',
+            color: 'white', fontWeight: 'bold', fontSize: '1rem',
+            justifyContent: 'center', alignItems: 'center', gap: '0.5rem',
+            zIndex: 100, boxShadow: '0 4px 16px rgba(5,161,127,0.4)',
+            border: 'none', cursor: 'pointer'
+          }}
+        >
+          <ShoppingBag size={20} />
+          سلة ({cartItems.length}) — {finalTotal.toLocaleString()} ر.ي
+        </button>
       )}
     </div>
   );
