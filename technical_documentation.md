@@ -1,394 +1,179 @@
-# دكّان — الوثائق التقنية والوظيفية
+# دكّان — الوثائق التقنية للمطورين (Technical Documentation)
 **نظام إدارة المتاجر متعدد المستأجرين | Multi-Tenant SaaS POS Platform**
-*الإصدار 1.0 — يونيو 2026*
+*الإصدار 1.1 — يوليو 2026*
 
 ---
 
-## 1. نظرة عامة على المشروع
+## 1. المعمارية التقنية للمشروع (Architecture Overview)
 
-**دكّان** هو نظام SaaS متكامل لإدارة نقاط البيع (POS) مصمم للسوق اليمني والسعودي. يتيح للشركة المشغّلة (المُشغِّل) تقديم خدمة إدارة المتاجر لعملاء متعددين من خلال بنية Multi-Tenant آمنة ومعزولة.
+يعتمد نظام **دكّان** على بنية سحابية هجينة تدعم العمل المتزامن أونلاين وأوفلاين (Cloud-Edge Hybrid Multi-Tenant SaaS). 
 
-### 1.1 الأهداف الجوهرية
-- ✅ إدارة مركزية لكل المتاجر من لوحة تحكم واحدة (SysAdmin)
-- ✅ عزل كامل لبيانات كل متجر عن الآخر
-- ✅ دعم اشتراكات مرنة بباقات متدرجة
-- ✅ يعمل على الويب وقابل للتثبيت كـ PWA على الهاتف
-- ✅ دعم ثنائي للعملات: الريال اليمني (YER) والريال السعودي (SAR)
-
----
-
-## 2. المكدس التقني (Tech Stack)
-
-| الطبقة | التقنية | الغرض |
-|--------|---------|--------|
-| **Frontend** | React 19 + TypeScript | واجهة المستخدم الكاملة |
-| **Build Tool** | Vite 8 | بناء وتطوير سريع |
-| **State Management** | Zustand 5 | إدارة الحالة العامة |
-| **Routing** | React Router DOM 7 | التنقل بين الصفحات |
-| **Database (Cloud)** | Turso (libSQL) | قاعدة البيانات السحابية |
-| **Database (Local)** | SQLite (IndexedDB/OPFS) | وضع offline |
-| **API Layer** | Vercel Serverless Functions | نقاط نهاية الـ API |
-| **Styling** | Vanilla CSS + CSS Variables | تصميم كامل التحكم |
-| **Icons** | Lucide React | أيقونات موحدة |
-| **PWA** | Service Worker | قابل للتثبيت على الهاتف |
-| **PDF Export** | html2pdf.js | تصدير كشوفات الحساب |
-| **Animations** | Canvas Confetti | تأثيرات احتفالية |
+### المكدس البرمجي (Tech Stack)
+* **واجهة المستخدم (Frontend)**: React 19 + TypeScript.
+* **إدارة الحالة (State Management)**: Zustand 5 لإدارة الجلسات وسلة البيع والمخزون بشكل خفيف وسريع.
+* **التنقل (Routing)**: React Router DOM 7.
+* **قاعدة البيانات السحابية (Production Database)**: Turso (libSQL) لقواعد البيانات الموزعة سحابياً.
+* **قاعدة البيانات المحلية (Offline Database)**: SQLite عبر IndexedDB/OPFS لتمكين العمل دون اتصال بالإنترنت.
+* **الخلفية والـ API (Serverless Backend)**: Netlify/Vercel Serverless Functions.
+* **التصميم والأسلوب (Styling)**: Vanilla CSS + CSS Variables لإنشاء نظام ألوان متسق وديناميكي يدعم الوضع الليلي والنهاري ومختلف الشاشات (Responsive Design).
+* **الأيقونات**: Lucide React.
+* **التصدير والطباعة**: html2pdf.js لإنشاء كشوف الحسابات.
 
 ---
 
-## 3. البنية المعمارية (Architecture)
+## 2. بنية قاعدة البيانات وعلاقات الجداول (Database Schema & Relations)
 
+تتألف قاعدة البيانات من 20+ جدولاً مبنية على مبدأ **عزل البيانات عبر المعرّف (Tenant ID Isolation)**. جميع الجداول (باستثناء الجداول العامة الخاصة بالمنصة) تحتوي على حقل `tenant_id` لضمان عزل كامل بين المستأجرين.
+
+### الجداول الأساسية وعلاقاتها (Entity-Relationship Blueprint)
+
+```mermaid
+erDiagram
+    tenants ||--o{ users : "has"
+    tenants ||--o{ products : "owns"
+    tenants ||--o{ customers : "manages"
+    tenants ||--o{ sales : "registers"
+    tenants ||--o{ debts : "tracks"
+    tenants ||--o{ tenant_payments : "logs"
+    tenants ||--o{ tenant_invoices : "billing"
+    tenants ||--o{ support_tickets : "submits"
+    
+    users ||--o{ user_permissions : "granted"
+    
+    products ||--o{ inventory_movements : "records"
+    products ||--o{ sale_items : "contained_in"
+    products ||--o{ promotions : "applied_to"
+    
+    sales ||--o{ sale_items : "contains"
+    sales ||--o{ product_returns : "refunds"
+    
+    customers ||--o{ debts : "owes"
+    debts ||--o{ debt_logs : "tracks_payments"
+    
+    product_returns ||--o{ return_items : "contains"
 ```
-┌─────────────────────────────────────────────────────┐
-│                    CLIENT (Browser)                  │
-│  React SPA  ──►  Zustand Stores  ──►  UI Components │
-│                        │                            │
-│              core/api/client.ts                     │
-└──────────────────────────────────────────────────────┘
-                          │  HTTP REST
-┌─────────────────────────▼────────────────────────────┐
-│              API Layer (Vercel Functions)            │
-│  /api/auth  /api/products  /api/sales  /api/tenants │
-│  /api/customers  /api/debts  /api/reports  ...      │
-└──────────────────────────────────────────────────────┘
-                          │
-┌─────────────────────────▼────────────────────────────┐
-│              Turso Database (libSQL)                 │
-│  20+ Tables — Multi-Tenant with tenant_id isolation │
-└─────────────────────────────────────────────────────┘
-```
 
-### 3.1 نمط Repository
-يتبع المشروع نمط **Repository Pattern** المزدوج:
-
-```
-IRepository (Interface)
-    ├── TursoRepository (Cloud — Production)
-    └── SQLiteRepository (Local — Offline)
-```
-
-يتم التبديل بين المستودعَين تلقائياً بناءً على البيئة، مما يضمن عمل التطبيق حتى في غياب الإنترنت.
-
-### 3.2 عزل المستأجرين (Multi-Tenancy)
-- كل صف في قاعدة البيانات يحمل `tenant_id`
-- جميع الاستعلامات تُرسَّح بـ `tenant_id` تلقائياً
-- المتجر الخاص بـ SysAdmin يحمل `tenant_id = '0'`
-- يستحيل وصول متجر لبيانات متجر آخر
+### توصيف الجداول (Schema Dictionary)
+1. **tenants**: بيانات المتجر، كود المستأجر (`client_code`)، الباقة، تاريخ الانتهاء، الحالة (`active` أو `suspended`)، وهاتف التواصل وصورة الشعار.
+2. **users**: المستخدمون لكل متجر مع تشفير كلمات المرور باستخدام `bcrypt`.
+3. **user_permissions**: مصفوفة صلاحيات تفصيلية (26 صلاحية) لكل مستخدم تنعكس مباشرة على التبويبات التي تظهر له في الواجهة.
+4. **products**: المنتجات مع الباركود، أسعار الشراء والبيع، العملة (SAR / YER)، الكمية الحالية، وتاريخ الانتهاء.
+5. **inventory_movements**: حركات الوارد والصادر للمنتجات لضمان تعقب دقيق للمخزون.
+6. **sales**: الفواتير الإجمالية متضمنة قيم الخصم وتاريخ الإنشاء واسم البائع.
+7. **sale_items**: تفاصيل كل فاتورة بيع والمنتجات المرتبطة بها وأسعارها وقت البيع.
+8. **debts & debt_logs**: تعقب الديون لكل عميل والعمليات والدفعات الجزئية التي يسددها.
+9. **financial_costs**: مصاريف المتجر التشغيلية لتمكين حساب صافي الأرباح.
+10. **platform_settings**: إعدادات النظام العام للمنصة (مثل وضع الصيانة، إعدادات التسعير الافتراضية).
 
 ---
 
-## 4. هيكل المجلدات
+## 3. آلية عزل البيانات والأمان (Multi-Tenancy & Security)
 
-```
-dukkan/
-├── api/                          # Vercel Serverless Functions
-│   ├── auth/login.ts             # تسجيل الدخول
-│   ├── products/index.ts         # CRUD المنتجات
-│   ├── sales/index.ts            # المبيعات والفواتير
-│   ├── customers/index.ts        # العملاء
-│   ├── debts/index.ts            # الديون والمدفوعات
-│   ├── costs/index.ts            # المصاريف
-│   ├── returns/index.ts          # المرتجعات
-│   ├── coupons/index.ts          # كوبونات الخصم
-│   ├── promotions/index.ts       # العروض الترويجية
-│   ├── notifications/index.ts    # الإشعارات
-│   ├── permissions/index.ts      # صلاحيات المستخدمين
-│   ├── rates/index.ts            # أسعار الصرف
-│   ├── reports/index.ts          # التقارير المالية
-│   ├── tenants/index.ts          # إدارة المتاجر (SysAdmin)
-│   ├── tenants/payments.ts       # سجل المدفوعات
-│   ├── users/index.ts            # إدارة المستخدمين
-│   └── db/                       # Migration & Seeding
-│
-├── src/
-│   ├── core/
-│   │   ├── api/client.ts         # HTTP client موحّد
-│   │   ├── database/             # قاعدة البيانات المحلية
-│   │   ├── repositories/
-│   │   │   ├── interfaces.ts     # عقود البيانات (Interfaces)
-│   │   │   ├── turso/index.ts    # تنفيذ Turso
-│   │   │   └── sqlite/index.ts   # تنفيذ SQLite
-│   │   └── utils/
-│   │       └── hash.ts           # bcrypt لكلمات المرور
-│   │
-│   ├── store/                    # Zustand Stores
-│   │   ├── authStore.ts          # الجلسة والمصادقة
-│   │   ├── salesStore.ts         # المبيعات والسجلات
-│   │   ├── inventoryStore.ts     # المخزون
-│   │   └── cartStore.ts          # سلة البيع
-│   │
-│   ├── ui/
-│   │   ├── layouts/
-│   │   │   ├── AppLayout.tsx     # تخطيط المتجر الرئيسي
-│   │   │   └── SysAdminLayout.tsx # لوحة تحكم المشرف
-│   │   ├── tabs/                 # تبويبات التطبيق (13 تبويب)
-│   │   ├── components/           # مكوّنات مشتركة
-│   │   └── screens/              # شاشات (تسجيل الدخول)
-│   │
-│   ├── i18n/                     # النصوص العربية
-│   └── index.css                 # نظام التصميم الكامل
-│
-├── public/                       # ملفات ثابتة (PWA assets)
-└── vite.config.ts                # ضبط البناء والـ API middleware
-```
-
----
-
-## 5. نماذج البيانات (Data Models)
-
-### 5.1 Tenant (المتجر)
-```typescript
-interface Tenant {
-  id: string;                        // store_XXXXXXX
-  client_code: string;               // رمز فريد للمتجر
-  store_name: string;                // اسم المتجر
-  status: 'active' | 'suspended';   // حالة الاشتراك
-  subscription_expires_at: string;   // ISO date — تاريخ انتهاء الترخيص
-  license_plan: string;              // الباقة المشتركة
-  max_users?: number;                // الحد الأقصى للمستخدمين
-}
-```
-
-### 5.2 User (المستخدم)
-```typescript
-interface User {
-  id: string;
-  tenant_id: string;                           // ربط بالمتجر
-  username: string;
-  password_hash: string;                       // bcrypt hash
-  role: 'sysadmin' | 'admin' | 'employee';   // صلاحية المستخدم
-  permissions?: Record<string, boolean>;       // صلاحيات تفصيلية
-}
-```
-
-### 5.3 Product (المنتج)
-```typescript
-interface Product {
-  id: string;
-  tenant_id: string;
-  name: string;
-  barcode: string;
-  purchase_price: number;     // سعر الشراء
-  sale_price: number;         // سعر البيع
-  currency: 'SAR' | 'YER';   // العملة
-  quantity: number;           // الكمية الحالية
-  category?: string;
-  unit_of_measure?: string;
-  min_stock?: number;         // حد التنبيه الأدنى
-  max_stock?: number;
-  image_url?: string;
-  expiry_date?: string;       // تاريخ الانتهاء
-}
-```
-
-### 5.4 Sale (الفاتورة)
-```typescript
-interface Sale {
-  id: string;
-  tenant_id: string;
-  total: number;
-  discount?: number;
-  discount_type?: 'percentage' | 'fixed';
-  final_total?: number;
-  created_by: string;          // اسم الموظف
-  created_at: string;
-  customer_id?: string;
-  customer_name?: string;
-  items?: SaleItem[];          // عناصر الفاتورة
-}
-```
-
-> **نماذج إضافية:** Customer, Coupon, ProductReturn, FinancialCost, ExchangeRate, AuditLog, Notification, InventoryMovement, TenantPayment
-
----
-
-## 6. طبقة الـ API
-
-### 6.1 نقاط النهاية الرئيسية
-
-| Method | Endpoint | الوظيفة |
-|--------|----------|---------|
-| `POST` | `/api/auth/login` | تسجيل الدخول + التحقق من الترخيص |
-| `GET/POST/PUT/DELETE` | `/api/products` | إدارة المنتجات |
-| `GET/POST` | `/api/sales` | المبيعات والفواتير |
-| `POST` | `/api/sales` `void` | إلغاء فاتورة |
-| `GET/POST/PUT/DELETE` | `/api/customers` | إدارة العملاء |
-| `GET/POST/PUT/DELETE` | `/api/debts` | الديون والمدفوعات |
-| `GET/POST/PUT/DELETE` | `/api/costs` | المصاريف والتكاليف |
-| `GET/POST` | `/api/returns` | المرتجعات |
-| `GET/POST/PUT/DELETE` | `/api/coupons` | كوبونات الخصم |
-| `GET/POST/PUT/DELETE` | `/api/promotions` | العروض الترويجية |
-| `GET/PUT` | `/api/rates` | أسعار الصرف |
-| `GET` | `/api/reports` | التقارير المالية |
-| `GET/POST/DELETE` | `/api/tenants` | إدارة المتاجر |
-| `GET/POST` | `/api/tenants/payments` | سجل الاشتراكات |
-| `GET/POST/PUT/DELETE` | `/api/users` | إدارة المستخدمين |
-| `GET/POST` | `/api/permissions` | صلاحيات المستخدمين |
-| `GET/POST/PUT` | `/api/notifications` | الإشعارات |
-
-### 6.2 آلية المصادقة
-- لا يوجد JWT خارجي — الجلسة تُحفَظ في `localStorage` + Zustand
-- عند كل دخول يتم التحقق من:
-  1. صحة اسم المستخدم وكلمة المرور (bcrypt)
-  2. حالة المتجر (`status !== 'suspended'`)
-  3. تاريخ انتهاء الاشتراك (`subscription_expires_at`)
-- في حال انتهاء الاشتراك: **يُجمَّد المتجر فعلياً** ويُمنع تسجيل الدخول
-
----
-
-## 7. نظام الأدوار والصلاحيات
-
-### 7.1 الأدوار الثلاثة
-
-| الدور | التعريف | النطاق |
-|-------|---------|--------|
-| `sysadmin` | مشرف النظام العام | جميع المتاجر |
-| `admin` | مدير المتجر | متجره فقط |
-| `employee` | موظف | متجره + صلاحيات مخصصة |
-
-### 7.2 الصلاحيات التفصيلية للموظفين (26 صلاحية)
-
-```
-نقطة البيع:        sales.read, sales.create, sales.delete
-المخزون:           inventory.read, inventory.add, inventory.edit, inventory.delete
-الديون:            debts.read, debts.add, debts.edit
-العملاء:           customers.read, customers.add, customers.edit, customers.delete
-المرتجعات:         returns.read, returns.add
-المصاريف:          costs.read, costs.add, costs.edit, costs.delete
-التقارير:          reports.read
-أسعار الصرف:       rates.read, rates.edit
-إعدادات الطباعة:   printSettings.read
-النسخ الاحتياطي:   backup.read
-العروض:            promotions.read, promotions.add, promotions.delete
-```
-
-### 7.3 صلاحيات SysAdmin
-
-| الوظيفة | الوصف |
-|---------|-------|
-| إنشاء المتاجر | تأسيس متجر جديد بكل بياناته |
-| تجديد الاشتراك | تمديد الترخيص وتغيير الباقة |
-| تعليق/تفعيل المتجر | إيقاف المتجر فوراً |
-| حذف المتجر | حذف متتالي لـ 20 جدول (Cascade Delete) مع تأكيد مزدوج |
-| إدارة المستخدمين | إنشاء/حذف/تعديل مستخدمي أي متجر |
-| تعديل الصلاحيات | ضبط دقيق لصلاحيات الموظفين |
-| كشف الحساب | استعراض وتصدير PDF لسجل مدفوعات كل متجر |
-| سجل التدقيق | عرض كل الأحداث لكل المتاجر |
-| تغيير كلمة المرور | تغيير كلمة مرور حساب المشرف بأمان |
-
----
-
-## 8. التبويبات الوظيفية (13 تبويب)
-
-| التبويب | الملف | الوصف |
-|---------|-------|-------|
-| 🏠 لوحة التحكم | `DashboardTab.tsx` | إحصائيات اليوم، أسرع المنتجات، تنبيهات |
-| 💰 نقطة البيع | `SalesTab.tsx` | POS كاملة، سلة، كوبونات، عملاء |
-| 📦 المخزون | `InventoryTab.tsx` | CRUD المنتجات، بحث، باركود، تسوية |
-| 📋 الفواتير | `InvoicesTab.tsx` | عرض، بحث، طباعة، إلغاء الفواتير |
-| 👥 العملاء | `CustomersTab.tsx` | إدارة العملاء، نقاط الولاء |
-| 💳 الديون | `DebtsTab.tsx` | تسجيل الديون، تسديد الدفعات |
-| ↩️ المرتجعات | `ReturnsTab.tsx` | إرجاع المنتجات من الفواتير |
-| 💸 المصاريف | `FinancialCostsTab.tsx` | تتبع التكاليف والمصاريف |
-| 📊 التقارير | `ReportsTab.tsx` | تقارير مالية وإحصائية شاملة |
-| 🎁 العروض | `PromotionsTab.tsx` | عروض الأسعار والتخفيضات |
-| 🎟️ الكوبونات | `CouponsTab.tsx` | كوبونات الخصم |
-| 💱 أسعار الصرف | `RatesTab.tsx` | تحديث سعر SAR/YER |
-| 👨‍💼 الموظفون | `EmployeesTab.tsx` | إدارة حسابات الموظفين |
-
----
-
-## 9. قاعدة البيانات
-
-### 9.1 الجداول (20+ جدول)
-
+### 1. عزل البيانات (Logical Data Isolation)
+يتم تمرير رأس طلب (Header) أو عامل تصفية استعلام في مسارات الـ API يحتوي على `tenant_id`. عند تنفيذ أي استعلام SQL على السيرفر، يتم إرفاق الفلتر تلقائياً:
 ```sql
-tenants              -- المتاجر والتراخيص
-tenant_settings      -- إعدادات وموديولات كل متجر
-tenant_payments      -- سجل الاشتراكات والمدفوعات
-users                -- المستخدمون والأدوار
-user_permissions     -- الصلاحيات التفصيلية
-products             -- المنتجات
-inventory_movements  -- حركات المخزون
-sales                -- الفواتير
-sale_items           -- عناصر الفاتورة
-exchange_rates       -- أسعار الصرف
-audit_logs           -- سجل التدقيق
-customers            -- العملاء
-notifications        -- الإشعارات
-coupons              -- كوبونات الخصم
-product_returns      -- المرتجعات
-return_items         -- عناصر المرتجع
-financial_costs      -- المصاريف
-debts                -- الديون
-debt_payments        -- مدفوعات الديون
-promotions           -- العروض الترويجية
+SELECT * FROM products WHERE tenant_id = ? AND barcode = ?
 ```
+المستأجر ذو المعرّف `0` يمثل **إدارة المنصة (SysAdmin)** وهي الوحيدة المخولة برؤية البيانات مجمعة والتحكم في المتاجر والاشتراكات.
 
-### 9.2 أوامر قاعدة البيانات
-
-```bash
-npm run db:migrate   # تطبيق التحديثات الجديدة
-npm run db:seed      # تعبئة بيانات تجريبية
-npm run db:reset     # إعادة ضبط كاملة
-npm run db:setup     # reset + migrate + seed
-```
+### 2. التحقق من التراخيص (Subscription Enforcement)
+مع كل عملية تسجيل دخول أو طلب بيانات للـ Dashboard، يقوم الـ backend بفحص ترخيص المتجر:
+* التحقق من أن حالة المتجر `status === 'active'`.
+* التحقق من أن `subscription_expires_at` أكبر من الوقت الحالي.
+* في حال تعليق المتجر أو انتهاء اشتراكه، يُرجع السيرفر كود `403 Forbidden` ويُعرض للمستخدم شاشة تجميد المتجر مع خيار التواصل مع الإدارة.
 
 ---
 
-## 10. الأمان (Security)
+## 4. مستودع البيانات المزدوج (Repository Pattern & Offline Sync)
 
-| الآلية | التطبيق |
-|--------|---------|
-| **تشفير كلمات المرور** | bcrypt hashing في `core/utils/hash.ts` |
-| **عزل المستأجرين** | `tenant_id` فلتر إلزامي في كل استعلام |
-| **تجميد المتجر** | فحص حالة وتاريخ الترخيص عند كل دخول |
-| **تأكيد الحذف** | إدخال رمز المتجر لتأكيد الحذف النهائي |
-| **سجل التدقيق** | تسجيل كل عملية حساسة بالتاريخ والمستخدم |
-| **حماية حساب SysAdmin** | لا يمكن حذفه حتى من لوحة التحكم |
+يستخدم النظام معمارية **Repository Pattern** لعزل طريقة تخزين البيانات عن واجهة المستخدم.
 
----
-
-## 11. PWA والعمل بدون إنترنت
-
-- يدعم التطبيق التثبيت على الهاتف (Add to Home Screen)
-- يعمل المستودع المحلي (SQLite) في وضع offline
-- عرض نافذة تثبيت تلقائية للمستخدم غير المثبِّت
-
----
-
-## 12. البيئات والنشر
-
-### متغيرات البيئة المطلوبة
-```env
-TURSO_DATABASE_URL=libsql://...     # رابط قاعدة بيانات Turso
-TURSO_AUTH_TOKEN=...                # مفتاح مصادقة Turso
+```
+                  ┌──────────────────────┐
+                  │    UI Components     │
+                  └──────────┬───────────┘
+                             ▼
+                  ┌──────────────────────┐
+                  │    IRepository       │
+                  └──────────┬───────────┘
+                             │
+            ┌────────────────┴────────────────┐
+            ▼                                 ▼
+┌──────────────────────┐           ┌──────────────────────┐
+│   TursoRepository    │           │   SQLiteRepository   │
+│ (Online - JSON API)  │           │  (Offline - Indexed) │
+└──────────────────────┘           └──────────────────────┘
 ```
 
-### بيئة التطوير
-```bash
-npm run dev         # تشغيل محلي مع API middleware
-```
-
-### الإنتاج
-```bash
-npm run build       # TypeScript → Vite bundle
-```
-يُنشَر على Vercel تلقائياً — الـ `api/` folder تُصبح Serverless Functions.
+* **الوضع المتصل (Online)**: يرسل `TursoRepository` الطلبات لـ Netlify/Vercel Serverless Functions والتي تتخاطب بدورها مع قاعدة بيانات Turso السحابية.
+* **الوضع المنفصل (Offline)**: يستخدم `SQLiteRepository` نسخة قاعدة بيانات محلية مبنية داخل المتصفح (WebAssembly SQLite + IndexedDB/OPFS). يتم تسجيل كافة حركات المبيعات محلياً ومزامنتها بمجرد استعادة الاتصال.
 
 ---
 
-## 13. نقاط القوة التقنية
+## 5. هيكلية الـ APIs والمسارات (Netlify Serverless Routing)
 
-> [!TIP]
-> **قابلية التوسع**: إضافة متجر جديد لا تتطلب أي تعديل على الكود — يكفي إنشاؤه من لوحة SysAdmin.
+عند النشر على بيئة الإنتاج في Netlify، يتم دمج وتوجيه كافة نداءات الـ API إلى ملف مركزي واحد (`netlify/functions/api.ts`) عبر التوجيه التالي في ملف `netlify.toml`:
 
-> [!NOTE]
-> **استقلالية الطبقات**: بإمكان استبدال Turso بأي قاعدة بيانات أخرى دون تعديل الـ UI — بفضل Repository Pattern.
+```toml
+[[redirects]]
+  from = "/api/*"
+  to = "/.netlify/functions/api"
+  status = 200
+```
 
-> [!IMPORTANT]
-> **الأمان الهيكلي**: لا توجد بيانات حساسة في الـ Frontend — كلمات المرور تُعالَج فقط في الـ API layer.
+### بنية ملف التوجيه المركزي `api.ts`
+يقوم هذا الملف بقراءة الـ HTTP Method ومسار الطلب (`event.path`) والبارامترات ومطابقتها يدوياً كـ Router:
+* **التوثيق**: `POST /api/auth/login`
+* **المتاجر**: `GET/POST/PUT/DELETE /api/tenants`
+* **المبيعات والتقارير**: `GET/POST /api/sales` & `GET /api/reports?type=dashboard|audit|inventory`
+* **إعدادات المنصة**: `GET/POST /api/system/settings`
+
+أما في بيئة التطوير المحلية (Local Development)، يستعمل Vite نظام Middleware Proxy يقوم بتوجيه النداءات محلياً إلى ملفات الـ TypeScript الفردية في مجلد `api/` لتسهيل البرمجة واختبار الأجزاء بشكل منفصل قبل البناء والنشر.
 
 ---
 
-*وثيقة تقنية — دكّان v1.0 | تاريخ الإصدار: يونيو 2026*
+## 6. النظام الجديد للـ SysAdmin (Modular SysAdmin Dashboard)
+
+تمت إعادة هيكلة لوحة تحكم مدير النظام العام (SysAdmin) من ملف وحيد ضخم إلى نظام موديولار مستقل لسهولة الصيانة والتطوير مستقبلاً في مجلد `src/ui/sysadmin/`:
+
+1. **DashboardSummary**: إحصائيات عامة للمنصة (عدد المشتركين، الإيرادات الكلية، الاشتراكات النشطة، أحدث العمليات).
+2. **StoresManagement**: لوحة التحكم بالمستأجرين (إنشاء متجر، تجميد/تفعيل متجر، تمديد الاشتراك، تعديل بيانات المتجر والشعار).
+3. **GlobalUsers**: إدارة حسابات مستخدمي المنصة وتعديل صلاحياتهم للوصول للميزات المختلفة.
+4. **PlatformBilling**: متابعة فواتير المنصة للمشتركين وتأكيد تحصيل المدفوعات وتطبيق الكوبونات العامة.
+5. **SupportTickets**: متابعة بطاقات الدعم الفني المرسلة من المتاجر وحلها والرد عليها مباشرة.
+6. **GlobalAuditLogs**: سجل التدقيق العام لمراقبة كافة الحركات على النظام ومعرفة من قام بأي تعديل ومتى.
+7. **SystemAnnouncements**: نشر التعميمات والإشعارات الهامة لتظهر لجميع المتاجر في أعلى الشاشة.
+8. **SystemSettings**: إعدادات الخيارات العامة للمنصة، تفعيل وضع الصيانة، وتحديث كلمات مرور حسابات المشرفين.
+
+---
+
+## 7. إعداد بيئة التطوير والتشغيل المحلي (Setup & Installation)
+
+### المتطلبات الأساسية
+* Node.js v18+.
+* مفتاح وصول وقاعدة بيانات على Turso (أو استخدام SQLite محلي بديل).
+
+### خطوات التشغيل المحلي
+1. قم بتهيئة ملف الإعدادات البيئية `.env` في المجلد الرئيسي:
+   ```env
+   TURSO_DATABASE_URL=libsql://your-db-name.turso.io
+   TURSO_AUTH_TOKEN=your-auth-token
+   ALLOWED_ORIGINS=http://localhost:5173
+   ```
+2. تثبيت الحزم والمكتبات:
+   ```bash
+   npm install
+   ```
+3. تهيئة وبناء قاعدة البيانات وتعبئتها بالبيانات التجريبية:
+   ```bash
+   npm run db:setup
+   ```
+4. تشغيل خادم التطوير المحلي:
+   ```bash
+   npm run dev
+   ```
+5. لإنشاء حزمة الإنتاج الجاهزة للنشر:
+   ```bash
+   npm run build
+   ```
+   *ملاحظة: ناتج البناء سيصدر في مجلد `dist/` جاهزاً للرفع على Netlify.*
