@@ -24,9 +24,21 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
     finalPath = `${finalPath}${separator}_t=${Date.now()}`;
   }
 
+  // Get JWT token from session storage
+  let token: string | null = null;
+  try {
+    const session = JSON.parse(localStorage.getItem('grocery_saas_session') || '{}');
+    token = session.token || null;
+  } catch {}
+
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+
   try {
     const res = await fetch(`${API_BASE}${finalPath}`, {
-      headers: { 'Content-Type': 'application/json' },
+      headers,
       signal: controller.signal,
       ...options,
     });

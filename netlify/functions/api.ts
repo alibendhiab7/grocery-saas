@@ -116,6 +116,24 @@ export const handler: Handler = async (event: HandlerEvent, _ctx: HandlerContext
       return json(200, { status: 'ok' });
     }
 
+    // PUBLIC LOOKUP ROUTES (needed for login flow)
+    // Tenant lookup by client_code (for login)
+    if (p === '/tenants' && q.client_code && m === 'GET') {
+      const r = await turso.execute({ sql: 'SELECT * FROM tenants WHERE client_code = ?', args: [q.client_code] });
+      return json(200, r.rows[0] || null);
+    }
+
+    // User lookup by username (for login - returns user with password_hash for verification)
+    if (p === '/users' && q.username && m === 'GET') {
+      let r;
+      if (q.tenant_id) {
+        r = await turso.execute({ sql: 'SELECT * FROM users WHERE tenant_id = ? AND username = ?', args: [q.tenant_id, q.username] });
+      } else {
+        r = await turso.execute({ sql: 'SELECT * FROM users WHERE username = ?', args: [q.username] });
+      }
+      return json(200, r.rows[0] || null);
+    }
+
     // === ALL ROUTES BELOW REQUIRE AUTHENTICATION ===
     let auth;
     try {
