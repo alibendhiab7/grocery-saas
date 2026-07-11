@@ -11,7 +11,7 @@ import type { Customer } from '../../core/repositories/interfaces';
 import { strings } from '../../i18n';
 import {
   ShoppingBag, Search, Plus, Minus, Trash2, Printer, CheckCircle2, AlertCircle,
-  Percent, DollarSign, User, StickyNote, Bookmark, BookmarkCheck, X, Ban,
+  Percent, User, Bookmark, BookmarkCheck, X, Ban,
   Star
 } from 'lucide-react';
 
@@ -94,19 +94,19 @@ const SalesTab: React.FC = () => {
     });
   };
 
+  const loadCustomers = async () => {
+    if (!tenant) return;
+    const data = await customerRepo.getAll(tenant.id);
+    setCustomers(data);
+  };
+
   useEffect(() => {
     barcodeInputRef.current?.focus();
     if (tenant) {
       loadCustomers();
       loadPromotions(tenant.id);
     }
-  }, [tenant]);
-
-  const loadCustomers = async () => {
-    if (!tenant) return;
-    const data = await customerRepo.getAll(tenant.id);
-    setCustomers(data);
-  };
+  }, [tenant, loadCustomers, loadPromotions]);
 
   const handleBarcodeSubmit = (e: React.FormEvent) => {
     e.preventDefault();

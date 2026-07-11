@@ -3,7 +3,7 @@ import { turso } from './turso';
 async function reset() {
   const tables = [
     'push_subscriptions', 'support_tickets', 'tenant_invoices', 'tenant_payments',
-    'platform_payment_methods', 'platform_coupons', 'audit_logs', 'debt_logs',
+    'platform_payment_methods', 'platform_coupons', 'platform_settings', 'audit_logs', 'debt_logs',
     'debts', 'return_items', 'product_returns', 'sale_items', 'sales',
     'inventory_movements', 'promotions', 'coupons', 'customers',
     'financial_costs', 'notifications', 'exchange_rates', 'products',

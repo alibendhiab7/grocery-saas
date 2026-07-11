@@ -26,7 +26,17 @@ const ALL_TABLES = [
   'coupons',
   'product_returns',
   'return_items',
-  'user_permissions'
+  'user_permissions',
+  'debts',
+  'debt_logs',
+  'promotions',
+  'tenant_payments',
+  'platform_payment_methods',
+  'tenant_invoices',
+  'platform_coupons',
+  'support_tickets',
+  'push_subscriptions',
+  'platform_settings',
 ] as const;
 
 const DB_VERSION_KEY = 'grocery_saas_db_version';

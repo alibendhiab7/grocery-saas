@@ -1,6 +1,8 @@
 // src/i18n/index.ts
 import { stringsEn } from './en';
 
+export { stringsEn };
+
 const stringsAr = {
   common: {
     appName: 'دكّان',
@@ -192,15 +194,20 @@ type Language = 'ar' | 'en';
 let currentLang: Language = 'ar';
 
 export const setLanguage = (lang: Language) => {
-  currentLang = 'ar';
-  localStorage.setItem('grocery_saas_lang', 'ar');
-  document.documentElement.dir = 'rtl';
-  document.documentElement.lang = 'ar';
+  currentLang = lang;
+  localStorage.setItem('grocery_saas_lang', lang);
+  if (lang === 'ar') {
+    document.documentElement.dir = 'rtl';
+  } else {
+    document.documentElement.dir = 'ltr';
+  }
+  document.documentElement.lang = lang;
+  Object.assign(strings, lang === 'ar' ? stringsAr : stringsEn);
 };
 
-export const getLanguage = (): Language => 'ar';
+export const getLanguage = (): Language => currentLang;
 
-export const strings = stringsAr;
+export const strings: typeof stringsAr = { ...stringsAr };
 
 export const t = (path: string): string => {
   const keys = path.split('.');

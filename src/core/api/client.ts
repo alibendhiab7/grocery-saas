@@ -180,6 +180,8 @@ export const api = {
     costs: (tenantId: string, from?: string, to?: string) => request<any[]>(`/reports${qs({ tenant_id: tenantId, type: 'costs', from, to })}`),
     audit: (tenantId: string) => request<any[]>(`/reports${qs({ tenant_id: tenantId, type: 'audit' })}`),
     inventory: (tenantId: string) => request<any[]>(`/reports${qs({ tenant_id: tenantId, type: 'inventory' })}`),
+    createInventoryMovement: (movement: { id: string; tenant_id: string; product_id: string; type: string; quantity: number; created_at: string }) =>
+      request('/reports?type=inventory', { method: 'POST', body: JSON.stringify(movement) }),
     createAuditLog: (log: { tenant_id: string; action: string; performed_by: string }) =>
       request(`/reports?type=audit`, { method: 'POST', body: JSON.stringify(log) }),
     clearAuditLogs: () => request(`/reports?type=audit&tenant_id=all`, { method: 'DELETE' }),

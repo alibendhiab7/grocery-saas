@@ -37,3 +37,12 @@ android/
 
 # Assets
 assets/
+
+# Local Netlify folder
+.netlify
+
+# MiMoCode
+.mimocode/
+
+# APK files
+*.apk

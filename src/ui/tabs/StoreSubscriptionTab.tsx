@@ -31,7 +31,7 @@ const StoreSubscriptionTab: React.FC = () => {
 
   useEffect(() => {
     fetchSubscriptionData();
-  }, [tenant]);
+  }, [tenant, fetchSubscriptionData]);
 
   if (!tenant) return <div style={{ padding: '2rem', textAlign: 'center' }}>الرجاء تسجيل الدخول أولاً</div>;
 

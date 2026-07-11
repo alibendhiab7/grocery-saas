@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from 'react';
 import { useAuthStore } from '../../store/authStore';
 import { api } from '../../core/api/client';
-import { LifeBuoy, Plus, Clock, MessageSquare, AlertCircle, RefreshCw, X } from 'lucide-react';
+import { LifeBuoy, Plus, MessageSquare, AlertCircle, RefreshCw, X } from 'lucide-react';
 
 const StoreSupportTab: React.FC = () => {
   const { tenant } = useAuthStore();
@@ -34,7 +34,7 @@ const StoreSupportTab: React.FC = () => {
 
   useEffect(() => {
     fetchTickets();
-  }, [tenant]);
+  }, [tenant, fetchTickets]);
 
   const handleCreateTicket = async (e: React.FormEvent) => {
     e.preventDefault();

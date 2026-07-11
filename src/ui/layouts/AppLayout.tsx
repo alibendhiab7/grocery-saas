@@ -27,6 +27,7 @@ const DebtsTab = React.lazy(() => import('../tabs/DebtsTab'));
 const InvoicesTab = React.lazy(() => import('../tabs/InvoicesTab'));
 const StoreSubscriptionTab = React.lazy(() => import('../tabs/StoreSubscriptionTab'));
 const StoreSupportTab = React.lazy(() => import('../tabs/StoreSupportTab'));
+const EmployeesTab = React.lazy(() => import('../tabs/EmployeesTab'));
 import NotificationBell from '../components/NotificationBell';
 import BackupRestore from '../components/BackupRestore';
 import PrintSettingsPanel from '../components/PrintSettings';
@@ -37,7 +38,7 @@ import { useAutoLogout } from '../../store/useAutoLogout';
 import { startHeartbeat } from '../../store/onlineStore';
 import { api } from '../../core/api/client';
 
-type TabId = 'dashboard' | 'sales' | 'inventory' | 'reports' | 'rates' | 'customers' | 'debts' | 'returns' | 'costs' | 'backup' | 'printSettings' | 'profile' | 'promotions' | 'invoices' | 'subscription_billing' | 'support_tickets';
+type TabId = 'dashboard' | 'sales' | 'inventory' | 'reports' | 'rates' | 'customers' | 'debts' | 'returns' | 'costs' | 'backup' | 'printSettings' | 'profile' | 'promotions' | 'invoices' | 'subscription_billing' | 'support_tickets' | 'employees';
 
 
 const AppLayout: React.FC = () => {
@@ -209,6 +210,7 @@ const AppLayout: React.FC = () => {
     {
       title: 'الإعدادات', icon: Wrench, isGroup: true,
       items: [
+        { id: 'employees', label: 'الموظفين', icon: Users, enabled: isModuleEnabled('employees') && hasPermission('employees.read') },
         { id: 'printSettings', label: 'إعدادات الطباعة', icon: Printer, enabled: hasPermission('printSettings.read') },
         { id: 'backup', label: 'النسخ الاحتياطي', icon: Settings, enabled: hasPermission('backup.read') },
       ]
@@ -243,6 +245,7 @@ const AppLayout: React.FC = () => {
       case 'debts': return <DebtsTab />;
       case 'returns': return <ReturnsTab />;
       case 'costs': return <FinancialCostsTab />;
+      case 'employees': return <EmployeesTab />;
       case 'promotions': return <PromotionsTab />;
       case 'backup': return <BackupWrap />;
       case 'printSettings': return <PrintSettingsPanel />;

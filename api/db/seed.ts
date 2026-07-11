@@ -427,5 +427,26 @@ export async function seed() {
     await turso.execute({ sql: 'INSERT INTO audit_logs (id, tenant_id, action, performed_by, created_at) VALUES (?, ?, ?, ?, ?)', args: [`log_${i + 1}`, tid, a.action, a.by, daysAgo(now, a.day)] });
   }
 
+  // PLATFORM PAYMENT METHODS
+  await turso.execute({ sql: 'INSERT INTO platform_payment_methods (id, name, details, is_active, created_at) VALUES (?,?,?,?,?)', args: ['pm_1', 'تحويل بنكي', 'البنك اليمني - حساب رقم 1234567890', 1, daysAgo(now, 120)] });
+  await turso.execute({ sql: 'INSERT INTO platform_payment_methods (id, name, details, is_active, created_at) VALUES (?,?,?,?,?)', args: ['pm_2', 'نقدي', 'الدفع النقدي مباشرة في المكتب', 1, daysAgo(now, 120)] });
+
+  // PLATFORM SETTINGS
+  await turso.execute({ sql: 'INSERT INTO platform_settings (key, value) VALUES (?, ?)', args: ['maintenance_mode', 'false'] });
+  await turso.execute({ sql: 'INSERT INTO platform_settings (key, value) VALUES (?, ?)', args: ['platform_name', 'دكّان | Dukkan'] });
+
+  // SUPPORT TICKETS
+  await turso.execute({ sql: 'INSERT INTO support_tickets (id, tenant_id, title, description, status, priority, created_at) VALUES (?,?,?,?,?,?,?)', args: ['tk_1', '100', 'مشكلة في تقرير المبيعات', 'التقرير الأسبوعي لا يعرض جميع المبيعات بشكل صحيح', 'open', 'high', daysAgo(now, 3)] });
+  await turso.execute({ sql: 'INSERT INTO support_tickets (id, tenant_id, title, description, status, priority, created_at, resolved_at, response) VALUES (?,?,?,?,?,?,?,?,?)', args: ['tk_2', '200', 'طلب إضافة ميزة جديدة', 'نحتاج إضافة خيار تصدير البيانات إلى Excel', 'resolved', 'medium', daysAgo(now, 10), daysAgo(now, 8), 'سيتم إضافة الميزة في التحديث القادم'] });
+
+  // TENANT PAYMENTS
+  await turso.execute({ sql: 'INSERT INTO tenant_payments (id, tenant_id, amount, payment_date, payment_type, license_plan, duration_days, max_users, notes, performed_by) VALUES (?,?,?,?,?,?,?,?,?,?)', args: ['tpmt_1', '100', 5000, daysAgo(now, 90).split('T')[0], 'renewal', '7_enterprise', 365, 10, 'تجديد سنوي - المكلا الرئيسي', 'sysadmin'] });
+  await turso.execute({ sql: 'INSERT INTO tenant_payments (id, tenant_id, amount, payment_date, payment_type, license_plan, duration_days, max_users, notes, performed_by) VALUES (?,?,?,?,?,?,?,?,?,?)', args: ['tpmt_2', '200', 3000, daysAgo(now, 60).split('T')[0], 'renewal', '6_gold', 180, 5, 'تجديد نصف سنوي - بقالة الدهمة', 'sysadmin'] });
+  await turso.execute({ sql: 'INSERT INTO tenant_payments (id, tenant_id, amount, payment_date, payment_type, license_plan, duration_days, max_users, notes, performed_by) VALUES (?,?,?,?,?,?,?,?,?,?)', args: ['tpmt_3', '300', 1500, daysAgo(now, 30).split('T')[0], 'initial', '5_silver', 90, 3, 'اشتراك أول - محلات الميناء', 'sysadmin'] });
+
+  // USER PERMISSIONS
+  await turso.execute({ sql: 'INSERT INTO user_permissions (id, tenant_id, user_id, permission_key, is_granted) VALUES (?, ?, ?, ?, ?)', args: ['u3_perm1', '100', 'u3', 'sales_view', 1] });
+  await turso.execute({ sql: 'INSERT INTO user_permissions (id, tenant_id, user_id, permission_key, is_granted) VALUES (?, ?, ?, ?, ?)', args: ['u3_perm2', '100', 'u3', 'sales_create', 1] });
+
   console.log('[Seed] Mukalla data seeded successfully!');
 }

@@ -141,15 +141,22 @@ export class TursoInventoryMovementRepository implements IInventoryMovementRepos
     return all.filter(m => m.product_id === productId);
   }
   async create(movement: InventoryMovement): Promise<void> {
-    await api.reports.inventory(movement.tenant_id);
+    await api.reports.createInventoryMovement({
+      id: movement.id,
+      tenant_id: movement.tenant_id,
+      product_id: movement.product_id,
+      type: movement.type,
+      quantity: movement.quantity,
+      created_at: movement.created_at,
+    });
   }
 }
 
 export class TursoSalesRepository implements ISalesRepository {
   async getAll(tenantId: string, includeItems?: boolean): Promise<Sale[]> { return api.sales.getAll(tenantId, includeItems); }
   async getById(id: string, tenantId: string): Promise<Sale | null> { return api.sales.getById(id, tenantId); }
-  async getItems(saleId: string): Promise<SaleItem[]> {
-    const sale = await api.sales.getById(saleId, '0');
+  async getItems(saleId: string, tenantId?: string): Promise<SaleItem[]> {
+    const sale = await api.sales.getById(saleId, tenantId || '0');
     return sale?.items || [];
   }
   async getByDateRange(tenantId: string, from: string, to: string, includeItems?: boolean): Promise<Sale[]> {

@@ -54,6 +54,7 @@ const apiMiddleware = () => ({
         const routeMap: Record<string, string> = {
           '/api/system/init': './api/system/init.ts',
           '/api/system/settings': './api/system/settings.ts',
+          '/api/system/change-password': './api/system/change-password.ts',
           '/api/tenants': './api/tenants/index.ts',
           '/api/tenants/payments': './api/tenants/payments.ts',
           '/api/users': './api/users/index.ts',

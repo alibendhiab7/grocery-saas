@@ -498,6 +498,74 @@ export async function initializeSchemaAndSeed(): Promise<void> {
     );
   }
 
+  // 17. USER PERMISSIONS
+  await db.execute(
+    'INSERT INTO user_permissions (id, tenant_id, user_id, permission_key, is_granted) VALUES (?, ?, ?, ?, ?)',
+    ['u3_perm1', '100', 'u3', 'sales_view', 1]
+  );
+  await db.execute(
+    'INSERT INTO user_permissions (id, tenant_id, user_id, permission_key, is_granted) VALUES (?, ?, ?, ?, ?)',
+    ['u3_perm2', '100', 'u3', 'sales_create', 1]
+  );
+
+  // 18. DEBT LOGS
+  await db.execute(
+    'INSERT INTO debt_logs (id, tenant_id, debt_id, action, amount, performed_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    ['dl_d3_1', '100', 'd3', 'partial_payment', 1280, 'admin', daysAgo(now, 12)]
+  );
+  await db.execute(
+    'INSERT INTO debt_logs (id, tenant_id, debt_id, action, amount, performed_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    ['dl_d4_1', '100', 'd4', 'full_payment', 500, 'admin', daysAgo(now, 9)]
+  );
+  await db.execute(
+    'INSERT INTO debt_logs (id, tenant_id, debt_id, action, amount, performed_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    ['dl_d6_1', '100', 'd6', 'partial_payment', 320, 'admin', daysAgo(now, 22)]
+  );
+
+  // 19. TENANT PAYMENTS
+  await db.execute(
+    'INSERT INTO tenant_payments (id, tenant_id, amount, payment_date, payment_type, license_plan, duration_days, max_users, notes, performed_by) VALUES (?,?,?,?,?,?,?,?,?,?)',
+    ['tpmt_1', '100', 5000, daysAgo(now, 90).split('T')[0], 'renewal', '7_enterprise', 365, 10, 'تجديد سنوي - المكلا الرئيسي', 'sysadmin']
+  );
+  await db.execute(
+    'INSERT INTO tenant_payments (id, tenant_id, amount, payment_date, payment_type, license_plan, duration_days, max_users, notes, performed_by) VALUES (?,?,?,?,?,?,?,?,?,?)',
+    ['tpmt_2', '200', 3000, daysAgo(now, 60).split('T')[0], 'renewal', '6_gold', 180, 5, 'تجديد نصف سنوي - بقالة الدهمة', 'sysadmin']
+  );
+  await db.execute(
+    'INSERT INTO tenant_payments (id, tenant_id, amount, payment_date, payment_type, license_plan, duration_days, max_users, notes, performed_by) VALUES (?,?,?,?,?,?,?,?,?,?)',
+    ['tpmt_3', '300', 1500, daysAgo(now, 30).split('T')[0], 'initial', '5_silver', 90, 3, 'اشتراك أول - محلات الميناء', 'sysadmin']
+  );
+
+  // 20. PLATFORM PAYMENT METHODS
+  await db.execute(
+    'INSERT INTO platform_payment_methods (id, name, details, is_active, created_at) VALUES (?,?,?,?,?)',
+    ['pm_1', 'تحويل بنكي', 'البنك اليمني - حساب رقم 1234567890', 1, daysAgo(now, 120)]
+  );
+  await db.execute(
+    'INSERT INTO platform_payment_methods (id, name, details, is_active, created_at) VALUES (?,?,?,?,?)',
+    ['pm_2', 'نقدي', 'الدفع النقدي مباشرة في المكتب', 1, daysAgo(now, 120)]
+  );
+
+  // 21. PLATFORM SETTINGS
+  await db.execute(
+    'INSERT INTO platform_settings (key, value) VALUES (?, ?)',
+    ['maintenance_mode', 'false']
+  );
+  await db.execute(
+    'INSERT INTO platform_settings (key, value) VALUES (?, ?)',
+    ['platform_name', 'دكّان | Dukkan']
+  );
+
+  // 22. SUPPORT TICKETS
+  await db.execute(
+    'INSERT INTO support_tickets (id, tenant_id, title, description, status, priority, created_at) VALUES (?,?,?,?,?,?,?)',
+    ['tk_1', '100', 'مشكلة في تقرير المبيعات', 'التقرير الأسبوعي لا يعرض جميع المبيعات بشكل صحيح', 'open', 'high', daysAgo(now, 3)]
+  );
+  await db.execute(
+    'INSERT INTO support_tickets (id, tenant_id, title, description, status, priority, created_at, resolved_at, response) VALUES (?,?,?,?,?,?,?,?)',
+    ['tk_2', '200', 'طلب إضافة ميزة جديدة', 'نحتاج إضافة خيار تصدير البيانات إلى Excel', 'resolved', 'medium', daysAgo(now, 10), daysAgo(now, 8), 'سيتم إضافة الميزة في التحديث القادم']
+  );
+
   console.log('[Seed] ✅ Mukalla data seeded successfully!');
 }
 
