@@ -100,7 +100,17 @@ export class TursoUserRepository implements IUserRepository {
   async getPermissions(userId: string): Promise<Record<string, boolean>> {
     try {
       const perms = await api.permissions.get(userId);
-      return perms || {};
+      // API returns either { [userId]: { [perm]: bool } } (sysadmin) or { [perm]: bool } (regular user)
+      if (perms && typeof perms === 'object') {
+        // If the first value is an object, it's the sysadmin format
+        const firstVal = Object.values(perms)[0];
+        if (firstVal && typeof firstVal === 'object') {
+          return (perms as any)[userId] || {};
+        }
+        // Otherwise it's already the correct format
+        return perms as Record<string, boolean>;
+      }
+      return {};
     } catch (e) {
       console.warn('Failed to load permissions:', e);
       return {};
