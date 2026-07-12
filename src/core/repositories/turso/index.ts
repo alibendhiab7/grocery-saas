@@ -98,8 +98,13 @@ export class TursoUserRepository implements IUserRepository {
   async update(user: User): Promise<void> { await api.users.update(user); }
   async delete(id: string, tenantId: string): Promise<void> { await api.users.remove(id, tenantId); }
   async getPermissions(userId: string): Promise<Record<string, boolean>> {
-    const all = await api.permissions.get('0');
-    return all[userId] || {};
+    try {
+      const perms = await api.permissions.get(userId);
+      return perms || {};
+    } catch (e) {
+      console.warn('Failed to load permissions:', e);
+      return {};
+    }
   }
   async savePermissions(userId: string, tenantId: string, permissions: Record<string, boolean>): Promise<void> {
     await api.permissions.save(tenantId, userId, permissions);

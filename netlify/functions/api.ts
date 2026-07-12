@@ -123,13 +123,13 @@ export const handler: Handler = async (event: HandlerEvent, _ctx: HandlerContext
       return json(200, r.rows[0] || null);
     }
 
-    // User lookup by username (for login - returns user with password_hash for verification)
+    // User lookup by username (for login - returns minimal user info, NO password_hash)
     if (p === '/users' && q.username && m === 'GET') {
       let r;
       if (q.tenant_id) {
-        r = await turso.execute({ sql: 'SELECT * FROM users WHERE tenant_id = ? AND username = ?', args: [q.tenant_id, q.username] });
+        r = await turso.execute({ sql: 'SELECT id, tenant_id, username, role, status FROM users WHERE tenant_id = ? AND username = ?', args: [q.tenant_id, q.username] });
       } else {
-        r = await turso.execute({ sql: 'SELECT * FROM users WHERE username = ?', args: [q.username] });
+        r = await turso.execute({ sql: 'SELECT id, tenant_id, username, role, status FROM users WHERE username = ?', args: [q.username] });
       }
       return json(200, r.rows[0] || null);
     }
@@ -606,14 +606,29 @@ export const handler: Handler = async (event: HandlerEvent, _ctx: HandlerContext
 
     // PERMISSIONS
     if (p === '/permissions') {
-      if (!isSysadmin) return json(403, { error: 'Insufficient permissions' });
       if (m === 'GET') {
-        const r = await turso.execute({ sql: 'SELECT * FROM user_permissions WHERE tenant_id=?', args: [tenantId] });
-        const perms: Record<string, Record<string, boolean>> = {};
-        for (const row of r.rows as any[]) { if (!perms[row.user_id]) perms[row.user_id] = {}; perms[row.user_id][row.permission_key] = Boolean(row.is_granted); }
-        return json(200, perms);
+        // Allow users to read their own permissions, or sysadmin to read all
+        const userId = q.user_id || auth.userId;
+        if (!isSysadmin && userId !== auth.userId) {
+          return json(403, { error: 'Insufficient permissions' });
+        }
+        let r;
+        if (isSysadmin && !q.user_id) {
+          // Sysadmin can see all permissions for the tenant
+          r = await turso.execute({ sql: 'SELECT * FROM user_permissions WHERE tenant_id=?', args: [tenantId] });
+          const perms: Record<string, Record<string, boolean>> = {};
+          for (const row of r.rows as any[]) { if (!perms[row.user_id]) perms[row.user_id] = {}; perms[row.user_id][row.permission_key] = Boolean(row.is_granted); }
+          return json(200, perms);
+        } else {
+          // Regular user can only see their own permissions
+          r = await turso.execute({ sql: 'SELECT * FROM user_permissions WHERE tenant_id=? AND user_id=?', args: [tenantId, userId] });
+          const perms: Record<string, boolean> = {};
+          for (const row of r.rows as any[]) { perms[row.permission_key] = Boolean(row.is_granted); }
+          return json(200, perms);
+        }
       }
       if (m === 'POST') {
+        if (!isSysadmin) return json(403, { error: 'Insufficient permissions' });
         const { user_id, permissions } = b;
         await turso.execute({ sql: 'DELETE FROM user_permissions WHERE user_id=? AND tenant_id=?', args: [user_id, tenantId] });
         for (const [key, val] of Object.entries(permissions as Record<string, boolean>)) {

@@ -2,6 +2,7 @@
 import { create } from 'zustand';
 import type { User, Tenant, TenantSettings } from '../core/repositories/interfaces';
 import { tenantRepo, userRepo, settingsRepo, auditRepo } from '../core/repositories/turso';
+import { api } from '../core/api/client';
 
 interface AuthState {
   user: User | null;
@@ -35,110 +36,101 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   login: async (clientCode: string, username: string, password: string): Promise<boolean> => {
     set({ isLoading: true, error: null });
     try {
-      // 1. SysAdmin Bypass Check (clientCode = 'SYS' or empty for global logins)
+      // 1. Determine tenant_id for login
       const isSysAdminAttempt = clientCode.toUpperCase() === 'SYS' && username === 'sysadmin';
-      
-      let targetTenant: Tenant | null = null;
-      let targetUser: User | null = null;
+      let tenantId: string | undefined;
 
-      if (isSysAdminAttempt) {
-        // SysAdmin tenant is '0'
-        targetTenant = await tenantRepo.getById('0');
-        targetUser = await userRepo.getByUsernameGlobal(username);
-      } else {
-        // Normal store user
+      if (!isSysAdminAttempt) {
+        // Normal store user - find tenant by client code
         let cleanCode = clientCode.toLowerCase().trim();
-        // Handle common transliteration variations for Hadramaut / Hadhramaut
         if (cleanCode === 'hadhramout' || cleanCode === 'hadramaut' || cleanCode === 'hadramout') {
           cleanCode = 'hadhramaut';
         }
-        targetTenant = await tenantRepo.getByClientCode(cleanCode);
+        const targetTenant = await tenantRepo.getByClientCode(cleanCode);
         if (!targetTenant) {
           set({ error: 'رمز العميل (المتجر) غير صحيح', isLoading: false });
           return false;
         }
-
         if (targetTenant.status === 'suspended') {
           set({ error: 'حساب هذا المتجر موقوف حالياً', isLoading: false });
           return false;
         }
-
-        // Check if subscription has expired
         const expiryDate = new Date(targetTenant.subscription_expires_at);
-        const currentDate = new Date();
-        if (currentDate > expiryDate) {
-          set({ 
-            error: 'عذراً، لقد انتهت فترة اشتراك هذا المتجر. يرجى التواصل مع إدارة النظام لتجديد الترخيص.', 
-            isLoading: false 
-          });
+        if (new Date() > expiryDate) {
+          set({ error: 'عذراً، لقد انتهت فترة اشتراك هذا المتجر. يرجى التواصل مع إدارة النظام لتجديد الترخيص.', isLoading: false });
           return false;
         }
-
-        targetUser = await userRepo.getByUsername(targetTenant.id, username.toLowerCase().trim());
+        tenantId = targetTenant.id;
       }
 
-      if (!targetUser) {
+      // 2. Call /auth/login endpoint to verify password and get JWT token
+      const loginResponse = await api.auth.login(username, password, tenantId);
+      const { user: loginUser, tenant: loginTenant, token } = loginResponse;
+
+      if (!loginUser || !token) {
         set({ error: 'اسم المستخدم أو كلمة المرور غير صحيحة', isLoading: false });
         return false;
       }
 
-      // 2. Server already verified password via /auth/login API
-      // No client-side hash comparison needed
+      // 3. Store JWT token in localStorage FIRST (needed for subsequent API calls)
+      localStorage.setItem('grocery_saas_session', JSON.stringify({
+        userId: loginUser.id,
+        tenantId: loginTenant?.id || loginUser.tenant_id,
+        token: token
+      }));
 
-      // 3. Load Tenant settings (if not SysAdmin)
+      // 4. Load Tenant settings (if not SysAdmin)
       let targetSettings: TenantSettings | null = null;
-      if (targetUser.role !== 'sysadmin') {
-        targetSettings = await settingsRepo.getByTenantId(targetTenant!.id);
-        if (!targetSettings) {
-          // default enable all if setting row is missing
-          targetSettings = {
-            tenant_id: targetTenant!.id,
-            enable_inventory: true,
-            enable_sales: true,
-            enable_reports: true,
-            enable_employees: true
-          };
-          await settingsRepo.upsert(targetSettings);
+      if (loginUser.role !== 'sysadmin' && loginTenant) {
+        try {
+          targetSettings = await settingsRepo.getByTenantId(loginTenant.id);
+          if (!targetSettings) {
+            targetSettings = {
+              tenant_id: loginTenant.id,
+              enable_inventory: true,
+              enable_sales: true,
+              enable_reports: true,
+              enable_employees: true
+            };
+            await settingsRepo.upsert(targetSettings);
+          }
+        } catch (e) {
+          console.warn('Failed to load settings:', e);
         }
       }
 
-      // 3.5 Load user permissions
-      let finalUser = targetUser!;
-      if (finalUser.role !== 'sysadmin') {
-        const userPerms = await userRepo.getPermissions(finalUser.id);
-        finalUser = { ...finalUser, permissions: userPerms } as any;
+      // 5. Load user permissions (if not SysAdmin)
+      let finalUser = loginUser as User;
+      if (loginUser.role !== 'sysadmin') {
+        try {
+          const userPerms = await userRepo.getPermissions(loginUser.id);
+          finalUser = { ...loginUser, permissions: userPerms } as any;
+        } catch (e) {
+          console.warn('Failed to load permissions:', e);
+        }
       }
 
-      // 4. Save Session state
-      const sessionData = {
+      // 6. Save Session state
+      set({
         user: finalUser,
-        tenant: targetTenant,
+        tenant: loginTenant as Tenant,
         settings: targetSettings,
         isAuthenticated: true,
         isLoading: false
-      };
-
-      // ── L5/Session: Store JWT token from server ──
-      // The token is received from the API login response
-      // For now, store userId/tenantId + token from the API response
-      localStorage.setItem('grocery_saas_session', JSON.stringify({
-        userId: finalUser.id,
-        tenantId: targetTenant!.id,
-        token: (targetUser as any).token || null // JWT token from server
-      }));
-
-      // Log audit
-      await auditRepo.create({
-        tenant_id: targetTenant!.id,
-        action: `تم تسجيل الدخول بنجاح لدور: ${finalUser.role === 'sysadmin' ? 'مدير النظام' : finalUser.role === 'admin' ? 'مدير المتجر' : 'موظف'}`,
-        performed_by: finalUser.username
       });
 
-      set(sessionData);
+      // 7. Log audit (non-blocking)
+      auditRepo.create({
+        tenant_id: loginTenant?.id || loginUser.tenant_id,
+        action: `تم تسجيل الدخول بنجاح لدور: ${loginUser.role === 'sysadmin' ? 'مدير النظام' : loginUser.role === 'admin' ? 'مدير المتجر' : 'موظف'}`,
+        performed_by: loginUser.username
+      }).catch(console.error);
+
       return true;
     } catch (err: any) {
-      console.error(err);
-      set({ error: 'حدث خطأ في النظام أثناء تسجيل الدخول', isLoading: false });
+      console.error('Login error:', err);
+      const errorMsg = err.message || 'حدث خطأ في النظام أثناء تسجيل الدخول';
+      set({ error: errorMsg, isLoading: false });
       return false;
     }
   },

@@ -1,7 +1,10 @@
 import crypto from 'crypto';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 
-const JWT_SECRET = process.env['JWT_SECRET'] || 'dukkan-jwt-secret-change-in-production';
+const JWT_SECRET = process.env['JWT_SECRET'];
+if (!JWT_SECRET) {
+  console.error('[AUTH] WARNING: JWT_SECRET not set! Using fallback secret. Set JWT_SECRET in Netlify environment variables.');
+}
 const TOKEN_EXPIRY_SECONDS = 24 * 60 * 60; // 24 hours
 
 interface JwtPayload {
