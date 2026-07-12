@@ -1,5 +1,5 @@
 // src/ui/tabs/StoreSubscriptionTab.tsx
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { useAuthStore } from '../../store/authStore';
 import { api } from '../../core/api/client';
 import { CreditCard, Calendar, Clock, Receipt, RefreshCw, Copy, CheckCircle } from 'lucide-react';
@@ -11,7 +11,7 @@ const StoreSubscriptionTab: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
-  const fetchSubscriptionData = async () => {
+  const fetchSubscriptionData = useCallback(async () => {
     if (!tenant) return;
     setLoading(true);
     try {
@@ -27,11 +27,11 @@ const StoreSubscriptionTab: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [tenant]);
 
   useEffect(() => {
     fetchSubscriptionData();
-  }, [tenant, fetchSubscriptionData]);
+  }, [fetchSubscriptionData]);
 
   if (!tenant) return <div style={{ padding: '2rem', textAlign: 'center' }}>الرجاء تسجيل الدخول أولاً</div>;
 

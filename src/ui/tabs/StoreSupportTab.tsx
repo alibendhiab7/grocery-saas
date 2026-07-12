@@ -1,5 +1,5 @@
 // src/ui/tabs/StoreSupportTab.tsx
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { useAuthStore } from '../../store/authStore';
 import { api } from '../../core/api/client';
 import { LifeBuoy, Plus, MessageSquare, AlertCircle, RefreshCw, X } from 'lucide-react';
@@ -19,7 +19,7 @@ const StoreSupportTab: React.FC = () => {
   // View ticket details states
   const [selectedTicket, setSelectedTicket] = useState<any | null>(null);
 
-  const fetchTickets = async () => {
+  const fetchTickets = useCallback(async () => {
     if (!tenant) return;
     setLoading(true);
     try {
@@ -30,11 +30,11 @@ const StoreSupportTab: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [tenant]);
 
   useEffect(() => {
     fetchTickets();
-  }, [tenant, fetchTickets]);
+  }, [fetchTickets]);
 
   const handleCreateTicket = async (e: React.FormEvent) => {
     e.preventDefault();
