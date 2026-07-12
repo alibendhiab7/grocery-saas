@@ -1,5 +1,5 @@
 // src/ui/tabs/SalesTab.tsx
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useAuthStore } from '../../store/authStore';
 import { useInventoryStore } from '../../store/inventoryStore';
 import { useCartStore } from '../../store/cartStore';
@@ -94,11 +94,11 @@ const SalesTab: React.FC = () => {
     });
   };
 
-  const loadCustomers = async () => {
+  const loadCustomers = useCallback(async () => {
     if (!tenant) return;
     const data = await customerRepo.getAll(tenant.id);
     setCustomers(data);
-  };
+  }, [tenant]);
 
   useEffect(() => {
     barcodeInputRef.current?.focus();

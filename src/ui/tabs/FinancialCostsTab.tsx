@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { useAuthStore } from '../../store/authStore';
 import { useToastStore } from '../../store/toastStore';
 import { costRepo } from '../../core/repositories/turso';
@@ -29,10 +29,6 @@ const FinancialCostsTab: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
-    if (tenant) loadCosts();
-  }, [tenant]);
-
-  useEffect(() => {
     if (categoryFilter === 'all') {
       setFilteredCosts(costs);
     } else {
@@ -40,11 +36,15 @@ const FinancialCostsTab: React.FC = () => {
     }
   }, [costs, categoryFilter]);
 
-  const loadCosts = async () => {
+  const loadCosts = useCallback(async () => {
     if (!tenant) return;
     const data = await costRepo.getAll(tenant.id);
     setCosts(data);
-  };
+  }, [tenant]);
+
+  useEffect(() => {
+    if (tenant) loadCosts();
+  }, [tenant, loadCosts]);
 
   const openAddModal = () => {
     setEditingCost(null);

@@ -26,7 +26,7 @@ const InventoryTab: React.FC = () => {
 
   useEffect(() => {
     if (tenant) loadPromotions(tenant.id);
-  }, [tenant]);
+  }, [tenant, loadPromotions]);
 
   const normalizeArabic = (str: string): string => {
     return str

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { useAuthStore } from '../../store/authStore';
 import { useToastStore } from '../../store/toastStore';
 import { customerRepo, salesRepo } from '../../core/repositories/turso';
@@ -22,15 +22,15 @@ const CustomersTab: React.FC = () => {
   const [purchaseHistory, setPurchaseHistory] = useState<Sale[]>([]);
   const [totalSpent, setTotalSpent] = useState(0);
 
-  useEffect(() => {
-    if (tenant) loadCustomers();
-  }, [tenant]);
-
-  const loadCustomers = async () => {
+  const loadCustomers = useCallback(async () => {
     if (!tenant) return;
     const data = await customerRepo.getAll(tenant.id);
     setCustomers(data);
-  };
+  }, [tenant]);
+
+  useEffect(() => {
+    if (tenant) loadCustomers();
+  }, [tenant, loadCustomers]);
 
   const filteredCustomers = customers.filter(c =>
     c.name.includes(searchQuery) || c.phone.includes(searchQuery)

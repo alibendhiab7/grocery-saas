@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { useAuthStore } from '../../store/authStore';
 import { useToastStore } from '../../store/toastStore';
 import { returnRepo, salesRepo } from '../../core/repositories/turso';
@@ -17,24 +17,24 @@ const ReturnsTab: React.FC = () => {
   const [reason, setReason] = useState('');
   const [isLoading, setIsLoading] = useState(false);
 
+  const loadReturns = useCallback(async () => {
+    if (!tenant) return;
+    const data = await returnRepo.getAll(tenant.id);
+    setReturns(data);
+  }, [tenant]);
+
+  const loadSales = useCallback(async () => {
+    if (!tenant) return;
+    const data = await salesRepo.getAll(tenant.id);
+    setSales(data);
+  }, [tenant]);
+
   useEffect(() => {
     if (tenant) {
       loadReturns();
       loadSales();
     }
-  }, [tenant]);
-
-  const loadReturns = async () => {
-    if (!tenant) return;
-    const data = await returnRepo.getAll(tenant.id);
-    setReturns(data);
-  };
-
-  const loadSales = async () => {
-    if (!tenant) return;
-    const data = await salesRepo.getAll(tenant.id);
-    setSales(data);
-  };
+  }, [tenant, loadReturns, loadSales]);
 
   const openReturnModal = async (sale: Sale) => {
     const items = await salesRepo.getItems(sale.id);

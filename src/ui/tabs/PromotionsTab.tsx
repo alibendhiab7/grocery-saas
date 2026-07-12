@@ -21,7 +21,7 @@ const PromotionsTab: React.FC = () => {
 
   useEffect(() => {
     if (tenant) loadPromotions(tenant.id);
-  }, [tenant]);
+  }, [tenant, loadPromotions]);
 
   const handleAdd = () => {
     if (!formData.name || !formData.productId) {

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { useAuthStore } from '../../store/authStore';
 import { useToastStore } from '../../store/toastStore';
 import { couponRepo } from '../../core/repositories/turso';
@@ -22,15 +22,15 @@ const CouponsTab: React.FC = () => {
   });
   const [isLoading, setIsLoading] = useState(false);
 
-  useEffect(() => {
-    if (tenant) loadCoupons();
-  }, [tenant]);
-
-  const loadCoupons = async () => {
+  const loadCoupons = useCallback(async () => {
     if (!tenant) return;
     const data = await couponRepo.getAll(tenant.id);
     setCoupons(data);
-  };
+  }, [tenant]);
+
+  useEffect(() => {
+    if (tenant) loadCoupons();
+  }, [tenant, loadCoupons]);
 
   const openAddModal = () => {
     setEditingCoupon(null);

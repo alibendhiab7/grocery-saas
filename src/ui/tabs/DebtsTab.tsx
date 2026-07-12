@@ -1,5 +1,5 @@
 // src/ui/tabs/DebtsTab.tsx
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useAuthStore } from '../../store/authStore';
 import { useDebtStore } from '../../store/debtStore';
 import type { Debt as CustomerDebt } from '../../core/repositories/interfaces';
@@ -40,19 +40,19 @@ const DebtsTab: React.FC = () => {
   const [showSingleLogModal, setShowSingleLogModal] = useState(false);
   const [logTargetCustomer, setLogTargetCustomer] = useState<CustomerDebt | null>(null);
 
+  const loadCustomers = useCallback(async () => {
+    if (!tenant) return;
+    const data = await customerRepo.getAll(tenant.id);
+    setCustomers(data);
+  }, [tenant]);
+
   useEffect(() => {
     if (tenant) {
       loadDebts(tenant.id);
       loadLogs(tenant.id);
       loadCustomers();
     }
-  }, [tenant]);
-
-  const loadCustomers = async () => {
-    if (!tenant) return;
-    const data = await customerRepo.getAll(tenant.id);
-    setCustomers(data);
-  };
+  }, [tenant, loadDebts, loadLogs, loadCustomers]);
 
   const normalizeArabic = (str: string): string => {
     return str
