@@ -105,10 +105,10 @@ export class TursoUserRepository implements IUserRepository {
         // If the first value is an object, it's the sysadmin format
         const firstVal = Object.values(perms)[0];
         if (firstVal && typeof firstVal === 'object') {
-          return (perms as any)[userId] || {};
+          return ((perms as any)[userId] || {}) as Record<string, boolean>;
         }
         // Otherwise it's already the correct format
-        return perms as Record<string, boolean>;
+        return perms as unknown as Record<string, boolean>;
       }
       return {};
     } catch (e) {
