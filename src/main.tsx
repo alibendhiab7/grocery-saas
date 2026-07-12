@@ -3,6 +3,22 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
 
+// Catch and mute benign unhandled Service Worker rejections (e.g. background update failures during network drops)
+window.addEventListener('unhandledrejection', (event) => {
+  const reasonStr = String(event.reason || '');
+  if (
+    reasonStr.includes('ServiceWorker') ||
+    reasonStr.includes('service worker') ||
+    (event.reason && (
+      event.reason.message?.includes('ServiceWorker') ||
+      event.reason.message?.includes('service worker')
+    ))
+  ) {
+    event.preventDefault();
+    console.warn('Muted ServiceWorker unhandled rejection:', event.reason);
+  }
+});
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />

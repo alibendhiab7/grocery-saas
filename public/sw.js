@@ -31,6 +31,11 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
+  // Do not intercept Service Worker script or API requests
+  if (event.request.url.includes('/sw.js') || event.request.url.includes('/api/')) {
+    return;
+  }
+
   // Offline-first resource fetching logic
   event.respondWith(
     caches.match(event.request).then((cachedResponse) => {
@@ -53,8 +58,11 @@ self.addEventListener('fetch', (event) => {
         return networkResponse;
       });
     }).catch(() => {
-      // Fallback for offline mode when request is not in cache
-      return caches.match('/index.html');
+      // Fallback for offline mode when request is a navigation page load
+      if (event.request.mode === 'navigate') {
+        return caches.match('/index.html');
+      }
+      // Otherwise, let it fail naturally
     })
   );
 });
