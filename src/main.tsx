@@ -16,7 +16,9 @@ if ('serviceWorker' in navigator && !(window as any).Capacitor) {
       .then(reg => {
         console.log('Service Worker registered successfully:', reg.scope);
         // Force check for updates immediately
-        reg.update();
+        reg.update().catch(err => {
+          console.warn('Service Worker update check failed:', err);
+        });
       })
       .catch(err => console.error('Service Worker registration failed:', err));
   });
